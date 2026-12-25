@@ -380,7 +380,7 @@
 
         <div id="promptManualBox" style="display:none">
           <label class="lbl" for="promptManual">Prompt videonya, tulis sendiri ya</label>
-          <textarea id="promptManual" placeholder="Contoh: Tangan membuka tutup toples nastar, ambil satu nastar, belah dua di depan kamera sampai isi nanasnya terlihat jelas, kamera zoom pelan, cahaya hangat, akhir video nastar ditaruh di piring."></textarea>
+          <textarea id="promptManual" placeholder="Contoh: Tangan membuka kemasan produk, ambil isinya, tunjukkan teksturnya dari dekat ke kamera, kamera zoom pelan, cahaya hangat, akhir video produk ditaruh rapi."></textarea>
           <p class="hint">Tulis sedetail yang kamu mau: gerakan, urutan adegan, sudut kamera, teks di video, dan penutupnya. Produkmu tetap murni dari foto yang kamu upload, tidak digambar ulang dan tidak diubah bentuk, warna, atau logonya.</p>
         </div>
 
@@ -410,7 +410,7 @@
 
         <div id="harapanVideoBox" style="display:none">
           <label class="lbl" for="harapanVideo">Harapan videonya seperti apa?</label>
-          <textarea id="harapanVideo" placeholder="Contoh: orang buka toples, ambil nastarnya, lalu belah nastarnya dan tunjukkan isi nanasnya ke kamera."></textarea>
+          <textarea id="harapanVideo" placeholder="Contoh: orang membuka kemasan, mengambil produknya, lalu menunjukkan tekstur/isi produk dari dekat ke kamera."></textarea>
           <p class="hint">Produkmu wajib murni dari foto yang kamu upload: video hanya menggerakkan foto aslimu, produk tidak digambar ulang dan tidak diubah bentuk, warna, atau logonya.</p>
         </div>
 
@@ -545,7 +545,8 @@ var STATUS_DATA = {
 
   var STATUSES = ["Menunggu Diproses", "Dalam Produksi", "Review", "Selesai", "Live", "Ada Kendala"];
   var STATUS_CLASS = { "Menunggu Diproses": "wait", "Dalam Produksi": "work", "Review": "review", "Selesai": "live", "Live": "live", "Ada Kendala": "kendala" };
-  var LS_KEY = "dashboardClientProduk";
+  var LS_KEY = "dashboardClientProdukV2";
+  try { localStorage.removeItem("dashboardClientProduk"); } catch (e) {}
 
   var lastSummary = "";
 
@@ -715,6 +716,7 @@ var STATUS_DATA = {
     try {
       var raw = localStorage.getItem(LS_KEY);
       var arr = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(arr)) arr = arr.filter(function (it) { return !/dummy|hapus|test/i.test(String((it && it.nama) || "") + " " + String((it && it.id) || "")); });
       if (Array.isArray(arr) && arr.length) { memoryItems = arr; return arr; }
       return memoryItems || (Array.isArray(arr) ? arr : []);
     } catch (e) { return memoryItems || []; }
