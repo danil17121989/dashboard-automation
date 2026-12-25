@@ -277,7 +277,7 @@
 
   <section class="hero">
     <h1>Kirim bahan produkmu, <em>kontennya kami urus.</em></h1>
-    <p>Satu produk sekali kirim. Isi nama dan deskripsinya, upload foto/videonya langsung di sini, lalu klik Proses. Pantau statusnya di sini sampai live. Tanpa serahkan password akun apa pun.</p>
+    <p>Satu produk sekali kirim. Isi nama dan deskripsinya, upload foto/videonya langsung di sini, lalu klik Proses. Pantau statusnya di sini sampai live. Estimasi proses ±5 menit per produk. Tanpa serahkan password akun apa pun.</p>
   </section>
 
 
@@ -298,7 +298,7 @@
   <section class="steps" aria-label="Cara kerja">
     <div class="step"><span class="n">01</span><b>Isi data produk</b><p>Nama produk dan deskripsi detailnya — bahan panduan kami membuat kontennya.</p></div>
     <div class="step"><span class="n">02</span><b>Upload bahanmu</b><p>Pilih foto saja, video saja, atau foto+video langsung dari HP/komputermu di form bawah.</p></div>
-    <div class="step"><span class="n">03</span><b>Proses, review &amp; live</b><p>Klik Proses, pantau status di bawah. Saat review, tekan Approve atau minta Revisi.</p></div>
+    <div class="step"><span class="n">03</span><b>Proses, review &amp; live</b><p>Klik Proses, estimasi ±5 menit per produk, lalu pantau status di bawah. Saat review, tekan Approve atau minta Revisi.</p></div>
   </section>
 
   <div class="grid">
@@ -369,7 +369,7 @@
 
         <div class="done" id="done">
           <b id="doneTitle">Mengirim ke antrean…</b>
-          <p id="doneText">Produkmu sudah masuk antrean kami dan langsung kami proses. Pantau statusnya di halaman ini.</p>
+          <p id="doneText">Produkmu sudah masuk antrean kami dan langsung kami proses. Estimasi ±5 menit per produk. Pantau statusnya di halaman ini.</p>
           <pre id="summary"></pre>
           <div class="rowbtns">
             <a class="btn gold" id="doneDrive" href="#" target="_blank" rel="noopener">Lihat Folder Drive</a>
@@ -804,7 +804,7 @@ var STATUS_DATA = {
       setProg(100, "Selesai, bahanmu sudah kami terima.");
       $("doneTitle").textContent = "Produkmu masuk antrean produksi.";
       $("doneText").textContent =
-        "Server kami sudah mengonfirmasi bahanmu terupload dan masuk antrean, langsung kami proses. Pantau statusnya di halaman ini.";
+        "Server kami sudah mengonfirmasi bahanmu terupload dan masuk antrean, langsung kami proses. Estimasi ±5 menit per produk. Pantau statusnya di halaman ini.";
       toast("Masuk antrean. Terima kasih!");
       $("nama").value = ""; $("deskripsi").value = ""; $("link").value = "";
       $("driveLink").value = ""; $("request").value = "";
@@ -1046,8 +1046,8 @@ var STATUS_DATA = {
 
   /* ---------- status terbaru (data tim + data lokal) ---------- */
   var LATEST_DESC = {
-    "Menunggu Diproses": "Bahanmu sudah kami terima dan masuk antrean. Belum perlu melakukan apa pun.",
-    "Dalam Produksi": "Sedang kami edit jadi konten siap publish. Tunggu update berikutnya di sini.",
+    "Menunggu Diproses": "Bahanmu sudah kami terima dan masuk antrean. Estimasi proses ±5 menit per produk. Belum perlu melakukan apa pun.",
+    "Dalam Produksi": "Sedang kami edit jadi konten siap publish, estimasi ±5 menit per produk. Tunggu update berikutnya di sini.",
     "Review": "Hasilnya siap kamu lihat. Tekan Approve kalau sudah pas, atau Revisi kalau ada yang mau diubah.",
     "Selesai": "Kontenmu sudah jadi. Tekan tombol di bawah untuk melihat hasilnya.",
     "Sudah Publish": "Kontenmu sudah tayang. Tekan tombol di bawah untuk melihat postingannya.",
@@ -1194,7 +1194,7 @@ var STATUS_DATA = {
   renderStatus();
   renderLatest();
   pollStatus();
-  setInterval(pollStatus, 30000);
+  setInterval(pollStatus, 10000);
 })();
 </script>
 </body>
