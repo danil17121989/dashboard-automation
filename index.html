@@ -345,6 +345,12 @@
           <button type="button" class="chip" aria-pressed="false">Video AI + Foto Produk</button>
         </div>
 
+        <div id="harapanVideoBox" style="display:none">
+          <label class="lbl" for="harapanVideo">Harapan videonya seperti apa?</label>
+          <textarea id="harapanVideo" placeholder="Contoh: orang buka toples, ambil nastarnya, lalu belah nastarnya dan tunjukkan isi nanasnya ke kamera."></textarea>
+          <p class="hint">Produkmu wajib murni dari foto yang kamu upload: video hanya menggerakkan foto aslimu, produk tidak digambar ulang dan tidak diubah bentuk, warna, atau logonya.</p>
+        </div>
+
         <label class="lbl">Mau dipublish ke mana? <span class="opt">(boleh lebih dari satu)</span></label>
         <div class="chips" id="platforms">
           <button type="button" class="chip" aria-pressed="true">TikTok</button>
@@ -391,7 +397,7 @@
       <div class="fmt"><b>Foto siap publish</b><p>Foto biasa dipoles jadi foto produk yang rapi dan menarik.</p></div>
       <div class="fmt"><b>Carousel</b><p>Beberapa foto jadi satu postingan geser untuk Instagram, Threads, Facebook, atau TikTok foto.</p></div>
       <div class="fmt"><b>Video dipoles</b><p>Video aslimu diedit: potong rapi, teks, dan hook di detik awal.</p></div>
-      <div class="fmt"><b>Video AI</b><p>Foto produkmu dihidupkan jadi video pendek, bisa digabung foto produk aslinya.</p></div>
+      <div class="fmt"><b>Video AI</b><p>Foto produk aslimu dihidupkan jadi video pendek. Produk tetap murni dari fotomu, tidak digambar ulang pakai AI.</p></div>
     </div>
     <p class="note">Catatan format: TikTok satu postingan hanya video saja atau foto carousel saja — foto dan video tidak digabung dalam satu postingan. Instagram &amp; Threads bisa campur foto + video dalam carousel. YouTube Shorts khusus video. Semua bahan satu produk cukup upload sekaligus di form ini, nanti kami pilah sesuai platformnya.</p>
     <p class="note"><strong style="color:var(--gold)">Trial 3 hari:</strong> selama masa trial, kirim produk pertamamu dan lihat hasil review-nya sebelum lanjut berlangganan. Tidak perlu serahkan password — publish terjadwal kami jalankan dari sisi kami.</p>
@@ -467,8 +473,8 @@ var STATUS_DATA = {
 (function () {
   "use strict";
 
-  var STATUSES = ["Menunggu Diproses", "Dalam Produksi", "Review", "Live"];
-  var STATUS_CLASS = { "Menunggu Diproses": "wait", "Dalam Produksi": "work", "Review": "review", "Live": "live" };
+  var STATUSES = ["Menunggu Diproses", "Dalam Produksi", "Review", "Selesai", "Live", "Ada Kendala"];
+  var STATUS_CLASS = { "Menunggu Diproses": "wait", "Dalam Produksi": "work", "Review": "review", "Selesai": "live", "Live": "live", "Ada Kendala": "kendala" };
   var LS_KEY = "dashboardClientProduk";
 
   var lastSummary = "";
@@ -524,7 +530,13 @@ var STATUS_DATA = {
       c.setAttribute("aria-pressed", "false");
     });
     chip.setAttribute("aria-pressed", was ? "false" : "true");
+    toggleHarapanVideo();
   });
+  function toggleHarapanVideo() {
+    var j = selectedJenis();
+    $("harapanVideoBox").style.display =
+      (j === "Video AI" || j === "Video AI + Foto Produk") ? "" : "none";
+  }
   function selectedJenis() {
     var c = document.querySelector('#jenis .chip[aria-pressed="true"]');
     return c ? c.textContent.trim() : "";
@@ -626,6 +638,7 @@ var STATUS_DATA = {
     if (data.driveLink) lines.push("Link folder Drive: " + data.driveLink);
     lines.push("Jenis konten: " + (data.jenis || "-"));
     lines.push("Publish ke: " + (data.platforms.length ? data.platforms.join(", ") : "-"));
+    if (data.harapanVideo) lines.push("Harapan video: " + data.harapanVideo);
     lines.push("Request khusus: " + (data.request || "-"));
     lines.push("Dikirim: " + fmtDate(data.ts));
     return lines.join("\n");
@@ -696,6 +709,7 @@ var STATUS_DATA = {
     var link = $("link").value.trim();
     var driveLink = $("driveLink").value.trim();
     var request = $("request").value.trim();
+    var harapanVideo = $("harapanVideo").value.trim();
 
     function fail(msg) {
       err.textContent = msg;
@@ -714,7 +728,9 @@ var STATUS_DATA = {
     var data = {
       id: jobId, ts: Date.now(), nama: nama, deskripsi: deskripsi, link: link,
       driveLink: driveLink, jenis: selectedJenis(), platforms: selectedPlatforms(),
-      request: request, status: "Menunggu Diproses", approved: false, revisi: "",
+      request: request, harapanVideo: harapanVideo,
+      status: "Menunggu Diproses", linkHasil: "", catatanStatus: "",
+      approved: false, revisi: "",
       fotoNames: bahan.filter(function (b) { return b.file.type.indexOf("image/") === 0; })
         .map(function (b) { return b.file.name; }),
       videoNames: bahan.filter(function (b) { return b.file.type.indexOf("video/") === 0; })
@@ -769,7 +785,8 @@ var STATUS_DATA = {
       return postRetry({
         action: "finish", id: jobId, nama: nama, deskripsi: deskripsi, link: link,
         driveLink: driveLink, jenis: data.jenis, platforms: data.platforms,
-        request: request, ringkasan: lastSummary, files: metas
+        request: request, harapanVideo: harapanVideo,
+        ringkasan: lastSummary, files: metas
       }, 0);
     }).then(function (j) {
       // Sukses HANYA setelah server mengonfirmasi ok:true.
@@ -791,6 +808,7 @@ var STATUS_DATA = {
       toast("Masuk antrean. Terima kasih!");
       $("nama").value = ""; $("deskripsi").value = ""; $("link").value = "";
       $("driveLink").value = ""; $("request").value = "";
+      $("harapanVideo").value = ""; toggleHarapanVideo();
       bahan.forEach(function (b) { URL.revokeObjectURL(b.url); });
       bahan.length = 0;
       renderBahan();
@@ -872,9 +890,21 @@ var STATUS_DATA = {
         '<div class="facts">' + facts.map(function (f) {
           return '<span class="fact">' + esc(f) + "</span>";
         }).join("") + "</div>" +
+        (it.harapanVideo ? '<p class="req">Harapan video: ' + esc(it.harapanVideo) + "</p>" : "") +
         (it.request ? '<p class="req">' + esc(it.request) + "</p>" : "") +
+        (it.catatanStatus ? '<p class="req">' + esc(it.catatanStatus) + "</p>" : "") +
+        (it.linkHasil ? '<div class="rowbtns"><a class="btn gold" href="' + esc(it.linkHasil) +
+          '" target="_blank" rel="noopener">Lihat Hasil ↗</a></div>' : "") +
         (it.approved ? '<p class="approved">✓ Sudah di-approve</p>' : "") +
         (it.revisi ? '<p class="revnote">Revisi: ' + esc(it.revisi) + "</p>" : "") +
+        ((it.linkHasil || it.status === "Review" || it.status === "Selesai" || it.status === "Live") && !it.approved
+          ? '<div class="livebox"><b>Hasilnya gimana?</b>' +
+            "<p>Mau revisi, atau hasilnya sudah pas?</p>" +
+            '<div class="rowbtns">' +
+              '<button type="button" class="btn gold actPilihRevisi">Mau Revisi</button>' +
+              '<button type="button" class="btn actTidakRevisi">Tidak, Sudah Pas</button>' +
+            "</div></div>"
+          : "") +
         '<div class="item-actions">' +
           '<select class="statusSel" aria-label="Ubah status ' + esc(it.nama) + '">' + opts + "</select>" +
           '<button type="button" class="btn approve actApprove">Approve</button>' +
@@ -883,7 +913,7 @@ var STATUS_DATA = {
         '<div class="revbox">' +
           '<textarea class="revText" placeholder="Tulis komentar revisinya. Contoh: teks harga kurang besar, ganti foto pertama.">' + esc(it.revisi || "") + "</textarea>" +
           '<div class="rowbtns">' +
-            '<button type="button" class="btn gold actSimpanRevisi">Simpan Revisi</button>' +
+            '<button type="button" class="btn gold actSimpanRevisi">Kirim Revisi</button>' +
             '<a class="btn actWaRevisi" href="#" target="_blank" rel="noopener">Kirim via WhatsApp</a>' +
             '<a class="btn actMailRevisi" href="#">Kirim via Email</a>' +
           "</div>" +
@@ -892,11 +922,11 @@ var STATUS_DATA = {
     }).join("") + "</div>";
 
     Array.prototype.forEach.call(box.querySelectorAll(".item"), function (el) {
-      var id = Number(el.getAttribute("data-id"));
+      var id = el.getAttribute("data-id");
       function find() {
         var arr = loadItems();
         var found = null;
-        arr.forEach(function (x) { if (x.id === id) found = x; });
+        arr.forEach(function (x) { if (String(x.id) === String(id)) found = x; });
         return { arr: arr, item: found };
       }
       function persist(arr) { saveItems(arr); renderStatus(); }
@@ -933,20 +963,49 @@ var STATUS_DATA = {
         if (revbox.classList.contains("show")) revText.focus();
       });
       revText.addEventListener("input", refreshRevLinks);
+      var btnPilihRevisi = el.querySelector(".actPilihRevisi");
+      if (btnPilihRevisi) btnPilihRevisi.addEventListener("click", function () {
+        revbox.classList.add("show");
+        refreshRevLinks();
+        revText.focus();
+      });
+      var btnTidakRevisi = el.querySelector(".actTidakRevisi");
+      if (btnTidakRevisi) btnTidakRevisi.addEventListener("click", function () {
+        var r = find(); if (!r.item) return;
+        postRetry({ action: "terima-hasil", jobId: r.item.id }, 0).then(function () {
+          var r2 = find(); if (!r2.item) return;
+          r2.item.approved = true;
+          r2.item.status = "Selesai";
+          persist(r2.arr);
+          toast("Siap, hasil diterima tanpa revisi. Terima kasih!");
+        }).catch(function () {
+          toast("Belum terkirim, cek koneksi lalu coba lagi ya.");
+        });
+      });
       el.querySelector(".actSimpanRevisi").addEventListener("click", function () {
         var r = find(); if (!r.item) return;
-        r.item.revisi = revText.value.trim();
-        r.item.approved = false;
-        if (r.item.status === "Live") r.item.status = "Review";
-        persist(r.arr);
-        toast("Komentar revisi tersimpan. Kirim juga via WhatsApp/email biar cepat terbaca.");
+        var komentar = revText.value.trim();
+        if (!komentar) { toast("Tulis dulu apa yang mau direvisi ya."); revText.focus(); return; }
+        var revisiId = "revisi-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+        postRetry({ action: "revisi", id: revisiId, jobId: r.item.id, komentar: komentar }, 0)
+          .then(function () {
+            var r2 = find(); if (!r2.item) return;
+            r2.item.revisi = komentar;
+            r2.item.approved = false;
+            r2.item.status = "Dalam Produksi";
+            r2.item.catatanStatus = "Revisi diminta, sedang kami kerjakan: " + komentar;
+            persist(r2.arr);
+            toast("Revisi masuk antrean, langsung kami kerjakan.");
+          }).catch(function () {
+            toast("Revisi belum sampai, klik Kirim Revisi lagi atau kirim via WhatsApp.");
+          });
       });
 
       var btnHapusAuto = el.querySelector(".actHapusAutomation");
       if (btnHapusAuto) btnHapusAuto.addEventListener("click", function () {
         var r = find(); if (!r.item) return;
         if (!window.confirm('Hapus "' + r.item.nama + '" dari automation? Produk ini tidak akan diposting auto lagi.')) return;
-        persist(r.arr.filter(function (x) { return x.id !== id; }));
+        persist(r.arr.filter(function (x) { return String(x.id) !== String(id); }));
         toast("Produk dihapus dari automation.");
       });
 
@@ -990,12 +1049,13 @@ var STATUS_DATA = {
     "Menunggu Diproses": "Bahanmu sudah kami terima dan masuk antrean. Belum perlu melakukan apa pun.",
     "Dalam Produksi": "Sedang kami edit jadi konten siap publish. Tunggu update berikutnya di sini.",
     "Review": "Hasilnya siap kamu lihat. Tekan Approve kalau sudah pas, atau Revisi kalau ada yang mau diubah.",
+    "Selesai": "Kontenmu sudah jadi. Tekan tombol di bawah untuk melihat hasilnya.",
     "Sudah Publish": "Kontenmu sudah tayang. Tekan tombol di bawah untuk melihat postingannya.",
     "Ada Kendala": "Ada yang menghambat prosesnya. Baca keterangan di bawah, lalu lakukan langkah yang diminta."
   };
   var LATEST_CLASS = {
     "Menunggu Diproses": "wait", "Dalam Produksi": "work", "Review": "review",
-    "Sudah Publish": "publish", "Ada Kendala": "kendala"
+    "Selesai": "publish", "Sudah Publish": "publish", "Ada Kendala": "kendala"
   };
 
   function normStatus(v) {
@@ -1003,6 +1063,7 @@ var STATUS_DATA = {
     if (t === "live" || t === "sudah publish" || t === "publish" || t === "sudah tayang") return "Sudah Publish";
     if (t === "ada kendala" || t === "kendala" || t === "bermasalah") return "Ada Kendala";
     if (t === "dalam produksi" || t === "produksi" || t === "diproses") return "Dalam Produksi";
+    if (t === "selesai") return "Selesai";
     if (t === "review") return "Review";
     return "Menunggu Diproses";
   }
@@ -1015,8 +1076,10 @@ var STATUS_DATA = {
     var out = [];
     loadItems().forEach(function (it) {
       var row = {
-        nama: it.nama, status: normStatus(it.status), link: it.linkPublish || "",
-        kendala: "", aksiClient: "", updateTerakhir: "",
+        nama: it.nama, status: normStatus(it.status),
+        link: it.linkHasil || it.linkPublish || "",
+        kendala: it.status === "Ada Kendala" ? (it.catatanStatus || "") : "",
+        aksiClient: "", updateTerakhir: it.updateTerakhir || "",
         foto: it.fotoNames ? it.fotoNames.length : null,
         video: it.videoNames ? it.videoNames.length : null,
         platforms: it.platforms || [], ts: it.ts
@@ -1072,8 +1135,9 @@ var STATUS_DATA = {
         "<p>" + esc(r.kendala || "Tim sedang memeriksa kendalanya.") + "</p>" +
         (r.aksiClient ? '<p class="aksi"><b>Yang perlu kamu lakukan:</b> ' + esc(r.aksiClient) + "</p>" : "") +
         "</div>";
-      var linkBtn = (r.status === "Sudah Publish" && r.link)
-        ? '<a class="btn gold publish-link" href="' + esc(r.link) + '" target="_blank" rel="noopener">Lihat Postingan ↗</a>'
+      var linkBtn = ((r.status === "Sudah Publish" || r.status === "Selesai") && r.link)
+        ? '<a class="btn gold publish-link" href="' + esc(r.link) + '" target="_blank" rel="noopener">' +
+          (r.status === "Selesai" ? "Lihat Hasil ↗" : "Lihat Postingan ↗") + "</a>"
         : (r.status === "Sudah Publish"
           ? '<p class="status-desc">Link postingan menyusul di update berikutnya.</p>' : "");
       return '<article class="item">' +
@@ -1090,7 +1154,38 @@ var STATUS_DATA = {
     }).join("") + "</div>";
   }
 
+  /* ---------- status live dari server ---------- */
+  function pollStatus() {
+    if (!CONFIG.endpointUrl) return;
+    var items = loadItems().filter(function (it) { return it.id; });
+    if (!items.length) return;
+    Promise.all(items.map(function (it) {
+      return fetch(CONFIG.endpointUrl + "?job=" + encodeURIComponent(it.id),
+        { method: "GET", mode: "cors", credentials: "omit" })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { return j && j.ok ? j.job : null; })
+        .catch(function () { return null; });
+    })).then(function (jobs) {
+      var arr = loadItems(), berubah = false;
+      jobs.forEach(function (job) {
+        if (!job) return;
+        arr.forEach(function (it) {
+          if (String(it.id) !== String(job.id)) return;
+          var st = job.status === "Sudah Publish" ? "Live" : job.status;
+          if (it.status !== st || (it.linkHasil || "") !== (job.linkHasil || "") ||
+              (it.catatanStatus || "") !== (job.catatan || "")) berubah = true;
+          it.status = st;
+          it.linkHasil = job.linkHasil || "";
+          it.catatanStatus = job.catatan || "";
+          it.updateTerakhir = job.updateTerakhir || "";
+        });
+      });
+      if (berubah) { saveItems(arr); renderStatus(); renderLatest(); }
+    });
+  }
+
   $("btnRefresh").addEventListener("click", function () {
+    pollStatus();
     renderLatest();
     renderStatus();
     toast("Status terbaru dimuat.");
@@ -1098,6 +1193,8 @@ var STATUS_DATA = {
 
   renderStatus();
   renderLatest();
+  pollStatus();
+  setInterval(pollStatus, 30000);
 })();
 </script>
 </body>
