@@ -123,6 +123,12 @@
     font-size:16px;font-weight:800;letter-spacing:.01em;
   }
   .send:active{transform:translateY(1px)}
+  .prog{display:none;margin-top:16px}
+  .prog.show{display:block}
+  .prog .bar{height:10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+  .prog .fill{height:100%;width:0;background:linear-gradient(90deg,#a8843f,var(--gold));transition:width .25s}
+  .prog p{margin:8px 2px 0;font-size:13px;color:var(--muted)}
+  .send:disabled{opacity:.55}
   .err{display:none;margin-top:14px;border:1px solid #5a3a34;background:rgba(224,138,122,.08);
     color:#eda894;border-radius:13px;padding:13px 16px;font-size:14px;line-height:1.55}
   .err.show{display:block}
@@ -271,7 +277,7 @@
 
   <section class="hero">
     <h1>Kirim bahan produkmu, <em>kontennya kami urus.</em></h1>
-    <p>Satu produk sekali kirim. Isi nama dan deskripsinya, upload foto/videonya ke Google Drive-mu, paste link foldernya, lalu klik Proses. Pantau statusnya di sini sampai live. Tanpa serahkan password akun apa pun.</p>
+    <p>Satu produk sekali kirim. Isi nama dan deskripsinya, upload foto/videonya langsung di sini, lalu klik Proses. Pantau statusnya di sini sampai live. Tanpa serahkan password akun apa pun.</p>
   </section>
 
 
@@ -291,7 +297,7 @@
 
   <section class="steps" aria-label="Cara kerja">
     <div class="step"><span class="n">01</span><b>Isi data produk</b><p>Nama produk dan deskripsi detailnya — bahan panduan kami membuat kontennya.</p></div>
-    <div class="step"><span class="n">02</span><b>Upload ke Drive-mu</b><p>Buat 1 folder untuk 1 produk, isi foto / video / foto+video, lalu paste link foldernya di form.</p></div>
+    <div class="step"><span class="n">02</span><b>Upload bahanmu</b><p>Pilih foto saja, video saja, atau foto+video langsung dari HP/komputermu di form bawah.</p></div>
     <div class="step"><span class="n">03</span><b>Proses, review &amp; live</b><p>Klik Proses, pantau status di bawah. Saat review, tekan Approve atau minta Revisi.</p></div>
   </section>
 
@@ -299,7 +305,7 @@
     <!-- ================= FORM ================= -->
     <section class="card" aria-labelledby="formTitle">
       <h2 id="formTitle">Kirim 1 Produk</h2>
-      <p class="sub">Isi sekali per produk, 1 folder Drive untuk 1 produk. Punya produk lain? Kirim lagi sebagai produk baru setelah yang ini terproses.</p>
+      <p class="sub">Isi sekali per produk, bahan foto/videonya upload langsung di form ini. Punya produk lain? Kirim lagi sebagai produk baru setelah yang ini terproses.</p>
 
       <form id="form" novalidate>
         <label class="lbl" for="nama">Nama produk</label>
@@ -311,15 +317,24 @@
         <label class="lbl" for="link">Link toko / produk <span class="opt">(opsional, untuk arahan di komentar)</span></label>
         <input type="url" id="link" placeholder="https://…" autocomplete="off">
 
-        <label class="lbl">Bahan foto / video di Google Drive</label>
-        <button type="button" class="btn gold" id="btnDrive" style="width:100%;min-height:54px;font-size:15px">Upload ke Google Drive ↗</button>
-        <p class="hint" style="margin-top:12px;line-height:1.65">
-          1. Ketuk tombol di atas, kamu diarahkan ke Google Drive-mu.<br>
-          2. Buat <b>1 folder untuk 1 produk ini</b>, isi foto saja, video saja, atau foto+video.<br>
-          3. Klik kanan foldernya → Bagikan → ubah akses jadi <b>“Siapa saja yang memiliki link dapat melihat”</b>, lalu Salin link.<br>
-          4. Balik ke sini, paste link foldernya di kolom bawah ini.
-        </p>
-        <input type="url" id="driveLink" placeholder="Paste link folder Drive di sini: https://drive.google.com/drive/folders/…" autocomplete="off" style="margin-top:12px">
+        <label class="lbl">Upload foto / video produk</label>
+        <div class="attach">
+          <button type="button" class="drop" id="dropFoto">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m21 15-5-5L5 21"/></svg>
+            <b>Foto Produk</b><span>Ketuk untuk pilih foto, boleh banyak sekaligus</span>
+            <span class="count" id="countFoto"></span>
+          </button>
+          <button type="button" class="drop" id="dropVideo">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></svg>
+            <b>Video Produk</b><span>Ketuk untuk pilih video dari HP/komputer</span>
+            <span class="count" id="countVideo"></span>
+          </button>
+        </div>
+        <input type="file" id="inputFoto" accept="image/*" multiple hidden>
+        <input type="file" id="inputVideo" accept="video/*" multiple hidden>
+        <ul class="files" id="fileList"></ul>
+        <p class="hint">Maksimal 20 file, tiap file 50MB, total 100MB per produk. Video panjang/berat? Potong dulu bagian terbaiknya, atau paste link folder Drive di bawah.</p>
+        <input type="url" id="driveLink" placeholder="Opsional: atau paste link folder Drive bahannya" autocomplete="off" style="margin-top:10px">
 
         <label class="lbl">Jenis konten <span class="opt">(pilih satu, opsional)</span></label>
         <div class="chips" id="jenis">
@@ -343,6 +358,7 @@
         <textarea id="request" placeholder="Contoh: Tonjolkan rasa creamy-nya, target ibu muda, gaya santai. Harga promo Rp18.000 sampai akhir bulan."></textarea>
 
         <button type="submit" class="send" id="btnKirim">Proses Produk</button>
+        <div class="prog" id="prog"><div class="bar"><div class="fill" id="progFill"></div></div><p id="progText"></p></div>
         <div class="err" id="err" role="alert"></div>
 
         <div class="done" id="done">
@@ -377,7 +393,7 @@
       <div class="fmt"><b>Video dipoles</b><p>Video aslimu diedit: potong rapi, teks, dan hook di detik awal.</p></div>
       <div class="fmt"><b>Video AI</b><p>Foto produkmu dihidupkan jadi video pendek, bisa digabung foto produk aslinya.</p></div>
     </div>
-    <p class="note">Catatan format: TikTok satu postingan hanya video saja atau foto carousel saja — foto dan video tidak digabung dalam satu postingan. Instagram &amp; Threads bisa campur foto + video dalam carousel. YouTube Shorts khusus video. Semua bahan satu produk cukup taruh dalam satu folder Drive yang sama, nanti kami pilah sesuai platformnya.</p>
+    <p class="note">Catatan format: TikTok satu postingan hanya video saja atau foto carousel saja — foto dan video tidak digabung dalam satu postingan. Instagram &amp; Threads bisa campur foto + video dalam carousel. YouTube Shorts khusus video. Semua bahan satu produk cukup upload sekaligus di form ini, nanti kami pilah sesuai platformnya.</p>
     <p class="note"><strong style="color:var(--gold)">Trial 3 hari:</strong> selama masa trial, kirim produk pertamamu dan lihat hasil review-nya sebelum lanjut berlangganan. Tidak perlu serahkan password — publish terjadwal kami jalankan dari sisi kami.</p>
   </section>
 
@@ -394,9 +410,8 @@
    CONFIG — ganti nilai di bawah ini sesuai kebutuhan.
    ============================================================ */
 var CONFIG = {
-  // Tombol "Upload ke Google Drive" mengarahkan client ke Drive-nya sendiri.
-  // Client membuat 1 folder per produk, lalu paste link foldernya di form.
-  driveUrl: "https://drive.google.com/drive/my-drive",
+  // Upload foto/video langsung di dashboard: file terkirim per potongan
+  // ke backend antrean, tersimpan rapi per produk di sisi tim.
   // Nomor WhatsApp admin, format internasional tanpa "+" dan tanpa spasi. GANTI placeholder ini.
   whatsapp: "6280000000000",
   // Email admin. GANTI placeholder ini.
@@ -432,7 +447,7 @@ var CONFIG = {
    //   kendala: "", aksiClient: "", updateTerakhir: "24 Des 2026, 19.48 WIB" },
    // { nama: "Sikat Gigi Anak", status: "Ada Kendala",
    //   link: "", kendala: "Foto produk buram, teks kemasan tidak terbaca.",
-   //   aksiClient: "Upload ulang 3 foto produk yang terang ke folder Drive produk ini, lalu kabari kami.",
+   //   aksiClient: "Upload ulang 3 foto produk yang terang lewat form di dashboard ini, lalu kabari kami.",
    //   updateTerakhir: "24 Des 2026, 19.48 WIB" },
    ============================================================ */
 var STATUS_DATA = {
@@ -443,15 +458,11 @@ var STATUS_DATA = {
   ]
 };
 
-/* Catatan teknis (jujur, biar tidak ada yang dikira otomatis):
-   File HTML statis TIDAK bisa menerima upload file dari client.
-   Jadi bahannya tetap di Google Drive client sendiri: client membuat
-   1 folder per produk (isi foto / video / foto+video), mengatur akses
-   "siapa saja yang memiliki link dapat melihat", lalu paste link
-   foldernya di form. Tombol Proses menyalin ringkasan berisi data
-   produk + link folder itu untuk dikirim ke tim.
-   Daftar status di bawah tersimpan lokal di browser (localStorage),
-   bukan data dari server. */
+/* Catatan teknis: dashboard ini online (https) dan terhubung ke backend
+   antrean tim. Foto/video yang client pilih terkirim per potongan saat
+   klik Proses, tersimpan per produk di sisi tim, lalu masuk antrean
+   produksi. Sukses hanya tampil setelah server mengonfirmasi.
+   Daftar status di bawah tersimpan lokal di browser (localStorage). */
 
 (function () {
   "use strict";
@@ -521,9 +532,62 @@ var STATUS_DATA = {
   function validDriveLink(v) {
     return /^https:\/\/drive\.google\.com\/(drive\/(u\/\d+\/)?folders\/[\w-]+|open\?id=[\w-]+)/.test(v || "");
   }
-  $("btnDrive").addEventListener("click", function () {
-    window.open(CONFIG.driveUrl, "_blank", "noopener");
-    toast("Buat 1 folder untuk produk ini, upload bahannya, lalu salin link foldernya.");
+  /* ---------- upload foto/video langsung ---------- */
+  var MAX_FILES = 20, MAX_FILE = 50 * 1024 * 1024, MAX_TOTAL = 100 * 1024 * 1024;
+  var CHUNK = 3 * 1024 * 1024;
+  var bahan = []; // {file, url}
+  function fmtSize(n) {
+    if (n >= 1024 * 1024) return (n / 1048576).toFixed(1).replace(".", ",") + " MB";
+    return Math.max(1, Math.round(n / 1024)) + " KB";
+  }
+  function totalBahan() { return bahan.reduce(function (s, b) { return s + b.file.size; }, 0); }
+  function renderBahan() {
+    var foto = bahan.filter(function (b) { return b.file.type.indexOf("image/") === 0; }).length;
+    var video = bahan.length - foto;
+    $("countFoto").textContent = foto ? foto + " foto dipilih" : "";
+    $("countVideo").textContent = video ? video + " video dipilih" : "";
+    $("fileList").innerHTML = bahan.map(function (b, i) {
+      var isImg = b.file.type.indexOf("image/") === 0;
+      var thumb = isImg
+        ? '<img class="thumb" src="' + b.url + '" alt="">'
+        : '<video class="thumb" src="' + b.url + '" muted preload="metadata" playsinline></video>';
+      return "<li>" + thumb + '<div class="meta"><b>' + esc(b.file.name) + "</b><span>" +
+        (isImg ? "Foto" : "Video") + " \u00b7 " + fmtSize(b.file.size) + '</span></div>' +
+        '<button type="button" class="rm" data-rm="' + i + '" aria-label="Hapus file">\u00d7</button></li>';
+    }).join("");
+  }
+  function tambahBahan(list) {
+    var err = $("err"); err.classList.remove("show");
+    Array.prototype.forEach.call(list, function (f) {
+      function tolak(msg) { err.textContent = msg; err.classList.add("show"); }
+      if (!/^(image|video)\//.test(f.type)) return tolak(f.name + " bukan foto/video, tidak ditambahkan.");
+      if (f.size > MAX_FILE) return tolak(f.name + " ukurannya " + fmtSize(f.size) + ", maksimal 50MB per file. Potong/kompres dulu ya.");
+      if (bahan.length >= MAX_FILES) return tolak("Maksimal 20 file per produk.");
+      if (totalBahan() + f.size > MAX_TOTAL) return tolak("Total bahan maksimal 100MB per produk.");
+      bahan.push({ file: f, url: URL.createObjectURL(f) });
+    });
+    renderBahan();
+  }
+  $("dropFoto").addEventListener("click", function () { $("inputFoto").click(); });
+  $("dropVideo").addEventListener("click", function () { $("inputVideo").click(); });
+  $("inputFoto").addEventListener("change", function () { tambahBahan(this.files); this.value = ""; });
+  $("inputVideo").addEventListener("change", function () { tambahBahan(this.files); this.value = ""; });
+  $("fileList").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-rm]");
+    if (!btn) return;
+    var i = Number(btn.getAttribute("data-rm"));
+    URL.revokeObjectURL(bahan[i].url);
+    bahan.splice(i, 1);
+    renderBahan();
+  });
+  ["dropFoto", "dropVideo"].forEach(function (id) {
+    var el = $(id);
+    el.addEventListener("dragover", function (e) { e.preventDefault(); el.classList.add("over"); });
+    el.addEventListener("dragleave", function () { el.classList.remove("over"); });
+    el.addEventListener("drop", function (e) {
+      e.preventDefault(); el.classList.remove("over");
+      if (e.dataTransfer && e.dataTransfer.files.length) tambahBahan(e.dataTransfer.files);
+    });
   });
   function selectedPlatforms() {
     return Array.prototype.map.call(
@@ -557,7 +621,9 @@ var STATUS_DATA = {
       "Deskripsi detail: " + (data.deskripsi || "-")
     ];
     if (data.link) lines.push("Link toko/produk: " + data.link);
-    lines.push("Link folder Drive: " + data.driveLink);
+    if (data.fileNames && data.fileNames.length)
+      lines.push("Bahan terupload: " + data.fileNames.join(", "));
+    if (data.driveLink) lines.push("Link folder Drive: " + data.driveLink);
     lines.push("Jenis konten: " + (data.jenis || "-"));
     lines.push("Publish ke: " + (data.platforms.length ? data.platforms.join(", ") : "-"));
     lines.push("Request khusus: " + (data.request || "-"));
@@ -589,6 +655,39 @@ var STATUS_DATA = {
       "&body=" + encodeURIComponent(body);
   }
 
+  function postJson(obj) {
+    return fetch(CONFIG.endpointUrl, {
+      method: "POST", mode: "cors", credentials: "omit",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(obj)
+    }).then(function (r) { return r.text(); }).then(function (t) {
+      var j = null;
+      try { j = JSON.parse(t); } catch (e) { j = null; }
+      if (!j || !j.ok) throw new Error((j && j.error) || "server tidak mengonfirmasi");
+      return j;
+    });
+  }
+  function postRetry(obj, coba) {
+    return postJson(obj).catch(function (e) {
+      if (coba >= 2) throw e;
+      return new Promise(function (res) { setTimeout(res, 1500); })
+        .then(function () { return postRetry(obj, coba + 1); });
+    });
+  }
+  function blobBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(String(r.result).split(",")[1] || ""); };
+      r.onerror = reject;
+      r.readAsDataURL(blob);
+    });
+  }
+  function setProg(pct, text) {
+    $("prog").classList.add("show");
+    $("progFill").style.width = pct + "%";
+    $("progText").textContent = text;
+  }
+
   $("form").addEventListener("submit", function (e) {
     e.preventDefault();
     var err = $("err");
@@ -606,148 +705,110 @@ var STATUS_DATA = {
     err.classList.remove("show");
 
     if (!nama) return fail("Isi nama produk dulu ya.");
-    if (!driveLink)
-      return fail("Paste link folder Google Drive bahannya dulu ya. Belum upload? Ketuk tombol Upload ke Google Drive di atas.");
-    if (!validDriveLink(driveLink))
-      return fail("Link-nya belum terbaca sebagai link folder Google Drive. Salin link foldernya dari Drive (Bagikan → Salin link), lalu paste di sini.");
+    if (!bahan.length && !driveLink)
+      return fail("Upload foto/video produknya dulu ya, ketuk kotak Foto Produk atau Video Produk di atas.");
+    if (driveLink && !validDriveLink(driveLink))
+      return fail("Link Drive-nya belum terbaca. Kosongkan saja kalau bahannya sudah kamu upload di sini.");
 
+    var jobId = "job-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
     var data = {
-      id: Date.now(),
-      ts: Date.now(),
-      nama: nama,
-      deskripsi: deskripsi,
-      link: link,
-      driveLink: driveLink,
-      jenis: selectedJenis(),
-      platforms: selectedPlatforms(),
-      request: request,
-      status: "Menunggu Diproses",
-      approved: false,
-      revisi: ""
+      id: jobId, ts: Date.now(), nama: nama, deskripsi: deskripsi, link: link,
+      driveLink: driveLink, jenis: selectedJenis(), platforms: selectedPlatforms(),
+      request: request, status: "Menunggu Diproses", approved: false, revisi: "",
+      fotoNames: bahan.filter(function (b) { return b.file.type.indexOf("image/") === 0; })
+        .map(function (b) { return b.file.name; }),
+      videoNames: bahan.filter(function (b) { return b.file.type.indexOf("video/") === 0; })
+        .map(function (b) { return b.file.name; }),
+      fileNames: bahan.map(function (b) { return b.file.name; })
     };
-
     lastSummary = buildSummary(data);
-
-    // Simpan ke daftar status lokal.
-    var items = loadItems();
-    items.unshift(data);
-    saveItems(items);
-    renderStatus();
-
     $("summary").textContent = lastSummary;
-    $("doneDrive").href = driveLink;
     $("doneWa").href = waLink(lastSummary);
     $("doneMail").href = mailLink("Request Produk: " + nama, lastSummary);
-
-    if (CONFIG.endpointUrl) {
-      // Kirim terverifikasi: sukses HANYA kalau server membalas ok:true.
-      // Server membalas Access-Control-Allow-Origin:*, jadi respons bisa
-      // dibaca walau dashboard dibuka sebagai file lokal. text/plain
-      // menghindari preflight CORS (Apps Script tidak melayani OPTIONS).
-      $("doneWa").style.display = "none";
-      $("doneMail").style.display = "none";
-      $("doneTitle").textContent = "Mengirim ke antrean\u2026";
-      $("doneText").textContent = "Tunggu sebentar, kami pastikan dulu kirimanmu benar-benar sampai.";
-      var payloadObj = {
-        id: data.id, nama: nama, deskripsi: deskripsi, link: link,
-        driveLink: driveLink, jenis: data.jenis, platforms: data.platforms,
-        request: request, ringkasan: lastSummary
-      };
-      var payload = JSON.stringify(payloadObj);
-      function terkonfirmasi() {
-        $("doneTitle").textContent = "Produkmu masuk antrean produksi.";
-        $("doneText").textContent =
-          "Server kami sudah mengonfirmasi kirimanmu masuk antrean dan langsung kami proses. Pantau statusnya di halaman ini.";
-        toast("Masuk antrean. Terima kasih!");
-      }
-      function belumTerkonfirmasi() {
-        // Jalur cadangan terkirim tapi server tidak bisa dikonfirmasi dari
-        // perangkat ini: jangan klaim sukses, tampilkan jalur manual.
-        $("doneWa").style.display = "";
-        $("doneMail").style.display = "";
-        $("doneTitle").textContent = "Kirimanmu sedang kami pastikan.";
-        $("doneText").textContent =
-          "Kami belum menerima konfirmasi server dari perangkat ini. Supaya pasti sampai, kirim juga ringkasan di bawah ini lewat WhatsApp/email \u2014 kiriman dobel otomatis kami saring, jadi aman.";
-        copyText(lastSummary);
-        toast("Belum terkonfirmasi, kirim juga via WhatsApp/email ya.");
-      }
-      function gagalTotal() {
-        $("doneWa").style.display = "";
-        $("doneMail").style.display = "";
-        $("doneTitle").textContent = "Kiriman belum sampai.";
-        $("doneText").textContent =
-          "Koneksi ke antrean kami lagi bermasalah. Kirim ringkasan di bawah ini lewat WhatsApp/email supaya tetap kami proses.";
-        copyText(lastSummary);
-        toast("Gagal kirim otomatis, pakai tombol WhatsApp/email ya.");
-      }
-      // Cadangan: form POST ke iframe tersembunyi (navigasi form klasik,
-      // lolos batasan fetch/beacon dari file lokal & pemblokir browser).
-      // Body text/plain dibuat berbentuk JSON utuh agar server menerimanya;
-      // id sama, jadi server menyaring dobel bila kiriman pertama sampai.
-      function kirimViaForm() {
-        var frame = document.createElement("iframe");
-        frame.name = "antreanFrame" + data.id;
-        frame.style.display = "none";
-        document.body.appendChild(frame);
-        var form = document.createElement("form");
-        form.method = "POST";
-        form.action = CONFIG.endpointUrl;
-        form.target = frame.name;
-        form.enctype = "text/plain";
-        form.style.display = "none";
-        var input = document.createElement("input");
-        input.type = "hidden";
-        input.name = payload.slice(0, -1) + ',"_":"';
-        input.value = '"}';
-        form.appendChild(input);
-        document.body.appendChild(form);
-        var selesai = false;
-        var timer = setTimeout(function () {
-          if (selesai) return; selesai = true;
-          gagalTotal();
-        }, 12000);
-        var waktuKirim = Date.now();
-        frame.onload = function () {
-          // Abaikan load awal iframe kosong (terjadi nyaris seketika,
-          // respons server butuh waktu lebih lama dari ini).
-          if (Date.now() - waktuKirim < 700) return;
-          if (selesai) return; selesai = true;
-          clearTimeout(timer);
-          belumTerkonfirmasi();
-        };
-        form.submit();
-      }
-      fetch(CONFIG.endpointUrl, {
-        method: "POST",
-        mode: "cors",
-        credentials: "omit",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: payload
-      }).then(function (r) { return r.text(); })
-        .then(function (t) {
-          var j = null;
-          try { j = JSON.parse(t); } catch (e) { j = null; }
-          if (j && j.ok) return terkonfirmasi();
-          kirimViaForm();
-        })
-        .catch(function () { kirimViaForm(); });
-    } else {
-      copyText(lastSummary).then(
-        function () { toast("Ringkasan tersalin. Kirim ke kami lewat WhatsApp/email ya."); },
-        function () { toast("Salin ringkasan dari kotak di bawah, lalu kirim ke kami."); }
-      );
-      $("doneText").textContent =
-        "Ringkasan di bawah ini sudah tersalin, lengkap dengan link folder Drive bahannya. Kirim ringkasannya ke kami lewat WhatsApp/email supaya langsung kami proses, lalu pantau statusnya di halaman ini.";
-    }
+    $("doneWa").style.display = "none";
+    $("doneMail").style.display = "none";
+    $("doneDrive").style.display = driveLink ? "" : "none";
+    if (driveLink) $("doneDrive").href = driveLink;
+    $("doneTitle").textContent = bahan.length ? "Mengupload bahanmu\u2026" : "Mengirim ke antrean\u2026";
+    $("doneText").textContent = "Jangan tutup halaman ini dulu ya, kami pastikan kirimanmu benar-benar sampai.";
     $("done").classList.add("show");
     $("done").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("btnKirim").disabled = true;
 
-    // Bersihkan form untuk produk berikutnya (ringkasan tetap tampil).
-    $("nama").value = ""; $("deskripsi").value = ""; $("link").value = "";
-    $("driveLink").value = ""; $("request").value = "";
-    Array.prototype.forEach.call($("jenis").querySelectorAll(".chip"), function (c) {
-      c.setAttribute("aria-pressed", "false");
+    var totalBytes = totalBahan() || 1, terkirim = 0;
+    var metas = bahan.map(function (b) {
+      return { name: b.file.name, mime: b.file.type, size: b.file.size,
+               chunks: Math.max(1, Math.ceil(b.file.size / CHUNK)) };
     });
+
+    // Kirim file per potongan, berurutan, dengan progress nyata.
+    var rantai = Promise.resolve();
+    bahan.forEach(function (b, fi) {
+      for (var ci = 0; ci < metas[fi].chunks; ci++) {
+        (function (b, fi, ci) {
+          rantai = rantai.then(function () {
+            var slice = b.file.slice(ci * CHUNK, Math.min(b.file.size, (ci + 1) * CHUNK));
+            return blobBase64(slice).then(function (b64) {
+              return postRetry({
+                action: "chunk", jobId: jobId, nama: nama, fileIndex: fi,
+                fileName: b.file.name, mime: b.file.type,
+                chunkIndex: ci, totalChunks: metas[fi].chunks, data: b64
+              }, 0);
+            }).then(function () {
+              terkirim += slice.size;
+              var pct = Math.min(99, Math.round(terkirim / totalBytes * 100));
+              setProg(pct, "Mengupload " + b.file.name + " \u00b7 " + pct + "%");
+            });
+          });
+        })(b, fi, ci);
+      }
+    });
+
+    rantai.then(function () {
+      if (bahan.length) setProg(99, "Bahan terkirim, mendaftarkan produk ke antrean\u2026");
+      return postRetry({
+        action: "finish", id: jobId, nama: nama, deskripsi: deskripsi, link: link,
+        driveLink: driveLink, jenis: data.jenis, platforms: data.platforms,
+        request: request, ringkasan: lastSummary, files: metas
+      }, 0);
+    }).then(function (j) {
+      // Sukses HANYA setelah server mengonfirmasi ok:true.
+      if (j.folderUrl) {
+        data.driveLink = j.folderUrl;
+        $("doneDrive").href = j.folderUrl;
+        $("doneDrive").style.display = "";
+        lastSummary = buildSummary(data);
+        $("summary").textContent = lastSummary;
+      }
+      var items = loadItems();
+      items.unshift(data);
+      saveItems(items);
+      renderStatus();
+      setProg(100, "Selesai, bahanmu sudah kami terima.");
+      $("doneTitle").textContent = "Produkmu masuk antrean produksi.";
+      $("doneText").textContent =
+        "Server kami sudah mengonfirmasi bahanmu terupload dan masuk antrean, langsung kami proses. Pantau statusnya di halaman ini.";
+      toast("Masuk antrean. Terima kasih!");
+      $("nama").value = ""; $("deskripsi").value = ""; $("link").value = "";
+      $("driveLink").value = ""; $("request").value = "";
+      bahan.forEach(function (b) { URL.revokeObjectURL(b.url); });
+      bahan.length = 0;
+      renderBahan();
+      Array.prototype.forEach.call($("jenis").querySelectorAll(".chip"), function (c) {
+        c.setAttribute("aria-pressed", "false");
+      });
+    }).catch(function () {
+      // Gagal: form + file tetap utuh supaya bisa klik Proses lagi,
+      // jalur manual ditampilkan, tidak ada klaim sukses.
+      $("prog").classList.remove("show");
+      $("doneWa").style.display = "";
+      $("doneMail").style.display = "";
+      $("doneTitle").textContent = "Kiriman belum sampai.";
+      $("doneText").textContent =
+        "Uploadnya terputus di tengah jalan. Cek koneksimu lalu klik Proses Produk lagi \u2014 file-mu masih utuh di form. Atau kirim ringkasan di bawah ini lewat WhatsApp/email.";
+      copyText(lastSummary);
+      toast("Belum sampai, klik Proses lagi ya.");
+    }).then(function () { $("btnKirim").disabled = false; });
   });
 
   $("doneCopy").addEventListener("click", function () {
