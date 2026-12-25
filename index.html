@@ -117,6 +117,18 @@
   }
   .chip[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
 
+  .modegrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .modecard{
+    border:1.5px solid var(--line);border-radius:16px;background:var(--panel2);
+    padding:18px 16px;text-align:left;width:100%;color:var(--text);min-height:104px;
+    transition:border-color .15s,background .15s;
+  }
+  .modecard b{display:block;font-size:15.5px;margin-bottom:5px}
+  .modecard span{font-size:12.5px;color:var(--muted);line-height:1.55;display:block}
+  .modecard[aria-pressed=true]{border-color:var(--gold);background:var(--gold-soft)}
+  .modecard[aria-pressed=true] b{color:var(--gold)}
+  @media (max-width:560px){.modegrid{grid-template-columns:1fr}.modecard{min-height:0}}
+
   .send{
     width:100%;margin-top:26px;border:0;border-radius:15px;min-height:56px;
     background:linear-gradient(180deg,#d8b878,#c9a45c);color:#17130a;
@@ -349,6 +361,24 @@
         <p class="hint">Maksimal 20 file, tiap file 50MB, total 100MB per produk. Video panjang/berat? Potong dulu bagian terbaiknya, atau paste link folder Drive di bawah.</p>
         <input type="url" id="driveLink" placeholder="Opsional: atau paste link folder Drive bahannya" autocomplete="off" style="margin-top:10px">
 
+        <label class="lbl">Mode edit</label>
+        <div class="modegrid" id="modeEdit" role="group" aria-label="Pilih mode edit">
+          <button type="button" class="modecard" data-mode="Auto Edit" aria-pressed="true">
+            <b>Auto Edit</b>
+            <span>Kami yang atur prompt dan editnya dari bahan, deskripsi, dan request-mu. Kamu tinggal review hasilnya.</span>
+          </button>
+          <button type="button" class="modecard" data-mode="Manual Edit" aria-pressed="false">
+            <b>Manual Edit</b>
+            <span>Kamu ketik sendiri prompt video yang kamu mau, kami jalankan persis seperti prompt-mu.</span>
+          </button>
+        </div>
+
+        <div id="promptManualBox" style="display:none">
+          <label class="lbl" for="promptManual">Prompt videonya, tulis sendiri ya</label>
+          <textarea id="promptManual" placeholder="Contoh: Tangan membuka tutup toples nastar, ambil satu nastar, belah dua di depan kamera sampai isi nanasnya terlihat jelas, kamera zoom pelan, cahaya hangat, akhir video nastar ditaruh di piring."></textarea>
+          <p class="hint">Tulis sedetail yang kamu mau: gerakan, urutan adegan, sudut kamera, teks di video, dan penutupnya. Produkmu tetap murni dari foto yang kamu upload, tidak digambar ulang dan tidak diubah bentuk, warna, atau logonya.</p>
+        </div>
+
         <label class="lbl">Jenis konten <span class="opt">(pilih satu, opsional)</span></label>
         <div class="chips" id="jenis">
           <button type="button" class="chip" aria-pressed="false">Foto</button>
@@ -545,10 +575,33 @@ var STATUS_DATA = {
     chip.setAttribute("aria-pressed", was ? "false" : "true");
     toggleHarapanVideo();
   });
+  /* ---------- mode edit: Auto vs Manual ---------- */
+  // Auto Edit: tim yang menyusun prompt + edit dari bahan/deskripsi/request.
+  // Manual Edit: client ketik sendiri prompt videonya, tim menjalankan
+  // prompt itu persis (kolom harapan video tidak perlu, prompt manual
+  // yang jadi brief utamanya).
+  $("modeEdit").addEventListener("click", function (e) {
+    var card = e.target.closest(".modecard");
+    if (!card) return;
+    Array.prototype.forEach.call($("modeEdit").querySelectorAll(".modecard"), function (c) {
+      c.setAttribute("aria-pressed", c === card ? "true" : "false");
+    });
+    toggleModeEdit();
+  });
+  function selectedModeEdit() {
+    var c = document.querySelector('#modeEdit .modecard[aria-pressed="true"]');
+    return c ? c.getAttribute("data-mode") : "Auto Edit";
+  }
+  function toggleModeEdit() {
+    $("promptManualBox").style.display =
+      selectedModeEdit() === "Manual Edit" ? "" : "none";
+    toggleHarapanVideo();
+  }
   function toggleHarapanVideo() {
     var j = selectedJenis();
     $("harapanVideoBox").style.display =
-      (j === "Video AI" || j === "Video AI + Foto Produk") ? "" : "none";
+      (selectedModeEdit() === "Auto Edit" &&
+       (j === "Video AI" || j === "Video AI + Foto Produk")) ? "" : "none";
   }
   function selectedJenis() {
     var c = document.querySelector('#jenis .chip[aria-pressed="true"]');
@@ -649,6 +702,8 @@ var STATUS_DATA = {
     if (data.fileNames && data.fileNames.length)
       lines.push("Bahan terupload: " + data.fileNames.join(", "));
     if (data.driveLink) lines.push("Link folder Drive: " + data.driveLink);
+    lines.push("Mode edit: " + (data.modeEdit || "Auto Edit"));
+    if (data.promptManual) lines.push("Prompt manual: " + data.promptManual);
     lines.push("Jenis konten: " + (data.jenis || "-"));
     lines.push("Publish ke: " + (data.platforms.length ? data.platforms.join(", ") : "-"));
     if (data.harapanVideo) lines.push("Harapan video: " + data.harapanVideo);
@@ -723,6 +778,8 @@ var STATUS_DATA = {
     var driveLink = $("driveLink").value.trim();
     var request = $("request").value.trim();
     var harapanVideo = $("harapanVideo").value.trim();
+    var modeEdit = selectedModeEdit();
+    var promptManual = modeEdit === "Manual Edit" ? $("promptManual").value.trim() : "";
 
     function fail(msg) {
       err.textContent = msg;
@@ -732,6 +789,8 @@ var STATUS_DATA = {
     err.classList.remove("show");
 
     if (!nama) return fail("Isi nama produk dulu ya.");
+    if (modeEdit === "Manual Edit" && !promptManual)
+      return fail("Kamu pilih Manual Edit, isi dulu prompt videonya ya, atau pindah ke Auto Edit biar kami yang atur prompt-nya.");
     if (!bahan.length && !driveLink)
       return fail("Upload foto/video produknya dulu ya, ketuk kotak Foto Produk atau Video Produk di atas.");
     if (driveLink && !validDriveLink(driveLink))
@@ -742,6 +801,7 @@ var STATUS_DATA = {
       id: jobId, ts: Date.now(), nama: nama, deskripsi: deskripsi, link: link,
       driveLink: driveLink, jenis: selectedJenis(), platforms: selectedPlatforms(),
       request: request, harapanVideo: harapanVideo,
+      modeEdit: modeEdit, promptManual: promptManual,
       status: "Menunggu Diproses", linkHasil: "", catatanStatus: "",
       approved: false, revisi: "",
       fotoNames: bahan.filter(function (b) { return b.file.type.indexOf("image/") === 0; })
@@ -799,6 +859,7 @@ var STATUS_DATA = {
         action: "finish", id: jobId, nama: nama, deskripsi: deskripsi, link: link,
         driveLink: driveLink, jenis: data.jenis, platforms: data.platforms,
         request: request, harapanVideo: harapanVideo,
+        modeEdit: modeEdit, promptManual: promptManual,
         ringkasan: lastSummary, files: metas
       }, 0);
     }).then(function (j) {
@@ -821,7 +882,11 @@ var STATUS_DATA = {
       toast("Masuk antrean. Terima kasih!");
       $("nama").value = ""; $("deskripsi").value = ""; $("link").value = "";
       $("driveLink").value = ""; $("request").value = "";
-      $("harapanVideo").value = ""; toggleHarapanVideo();
+      $("harapanVideo").value = ""; $("promptManual").value = "";
+      Array.prototype.forEach.call($("modeEdit").querySelectorAll(".modecard"), function (c) {
+        c.setAttribute("aria-pressed", c.getAttribute("data-mode") === "Auto Edit" ? "true" : "false");
+      });
+      toggleModeEdit();
       bahan.forEach(function (b) { URL.revokeObjectURL(b.url); });
       bahan.length = 0;
       renderBahan();
@@ -916,6 +981,7 @@ var STATUS_DATA = {
     }
     box.innerHTML = '<div class="items">' + items.map(function (it) {
       var facts = [];
+      if (it.modeEdit) facts.push(it.modeEdit);
       if (it.jenis) facts.push(it.jenis);
       if (it.driveLink) facts.push("Folder Drive");
       if (it.fotoNames) facts.push(it.fotoNames.length + " foto");
@@ -955,6 +1021,7 @@ var STATUS_DATA = {
         '<div class="facts">' + facts.map(function (f) {
           return '<span class="fact">' + esc(f) + "</span>";
         }).join("") + "</div>" +
+        (it.promptManual ? '<p class="req">Prompt manual: ' + esc(it.promptManual) + "</p>" : "") +
         (it.harapanVideo ? '<p class="req">Harapan video: ' + esc(it.harapanVideo) + "</p>" : "") +
         (it.request ? '<p class="req">' + esc(it.request) + "</p>" : "") +
         (it.catatanStatus ? '<p class="req">' + esc(it.catatanStatus) + "</p>" : "") +
