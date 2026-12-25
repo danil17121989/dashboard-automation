@@ -198,6 +198,19 @@
   @media (max-width:560px){.schedgrid{grid-template-columns:1fr}.livebox .btn{flex:1}}
 
 
+
+  /* ---------- preview draft hasil ---------- */
+  .previewbox{margin-top:15px;border:1px solid rgba(201,164,92,.5);background:var(--panel2);border-radius:15px;padding:14px}
+  .previewbox>b{display:block;font-size:14.5px;margin-bottom:4px}
+  .previewbox>p{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.55}
+  .preview-grid{display:grid;gap:12px;justify-items:center}
+  .preview-grid.multi{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .preview-media{width:min(100%,360px);max-height:560px;border-radius:12px;background:#000;border:1px solid var(--line);display:block}
+  video.preview-media{aspect-ratio:9/16;object-fit:contain}
+  img.preview-media{object-fit:contain}
+  iframe.preview-media{width:min(100%,360px);aspect-ratio:9/16;border:1px solid var(--line)}
+  .previewbox .rowbtns{margin-top:12px;justify-content:center}
+
   /* ---------- status terbaru ---------- */
   .latest{margin:6px 0 34px;border-color:rgba(201,164,92,.45)}
   .latest-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
@@ -298,7 +311,7 @@
   <section class="steps" aria-label="Cara kerja">
     <div class="step"><span class="n">01</span><b>Isi data produk</b><p>Nama produk dan deskripsi detailnya — bahan panduan kami membuat kontennya.</p></div>
     <div class="step"><span class="n">02</span><b>Upload bahanmu</b><p>Pilih foto saja, video saja, atau foto+video langsung dari HP/komputermu di form bawah.</p></div>
-    <div class="step"><span class="n">03</span><b>Proses, review &amp; live</b><p>Klik Proses, estimasi ±5 menit per produk, lalu pantau status di bawah. Saat review, tekan Approve atau minta Revisi.</p></div>
+    <div class="step"><span class="n">03</span><b>Proses, review &amp; live</b><p>Klik Proses, estimasi ±5 menit per produk, lalu pantau status di bawah. Saat draft tampil, lihat preview-nya lalu pilih Sudah Pas atau Mau Revisi.</p></div>
   </section>
 
   <div class="grid">
@@ -838,6 +851,58 @@ var STATUS_DATA = {
   });
 
   /* ---------- status & hasil ---------- */
+  /* ---------- preview draft hasil (link_hasil) ---------- */
+  // link_hasil boleh 1 URL atau beberapa URL dipisah baris/spasi.
+  // Format yang dirender langsung di dashboard:
+  //  - file video langsung .mp4/.webm/.mov  -> video player
+  //  - file foto langsung .jpg/.png/.webp/.gif -> gambar
+  //  - link file Google Drive .../file/d/<id>/view -> player Drive /preview
+  //    (file hasil wajib anyone-with-link viewer, client tanpa login;
+  //     yang dibagikan file hasil saja, bukan folder antrean)
+  // Selain itu (folder Drive, link postingan, dll) -> tombol buka saja.
+  function previewLinks(linkHasil) {
+    return String(linkHasil || "").split(/[\s,;]+/).map(function (s) {
+      return s.trim();
+    }).filter(function (s) { return /^https:\/\//i.test(s); });
+  }
+  function previewKind(url) {
+    var drive = url.match(/^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/i) ||
+      url.match(/^https:\/\/drive\.google\.com\/open\?id=([\w-]+)/i) ||
+      url.match(/^https:\/\/drive\.google\.com\/uc\?(?:export=\w+&)?id=([\w-]+)/i);
+    if (drive) return { kind: "drive", src: "https://drive.google.com/file/d/" + drive[1] + "/preview" };
+    var path = url.split(/[?#]/)[0].toLowerCase();
+    if (/\.(mp4|webm|mov|m4v)$/.test(path)) return { kind: "video", src: url };
+    if (/\.(jpe?g|png|webp|gif|avif)$/.test(path)) return { kind: "image", src: url };
+    return { kind: "link", src: url };
+  }
+  function previewHtml(linkHasil, nama) {
+    var links = previewLinks(linkHasil);
+    if (!links.length) return "";
+    var media = links.map(function (url) {
+      var p = previewKind(url);
+      if (p.kind === "video")
+        return '<video class="preview-media" controls playsinline preload="metadata" src="' +
+          esc(p.src) + '"></video>';
+      if (p.kind === "image")
+        return '<img class="preview-media" loading="lazy" alt="Draft hasil ' +
+          esc(nama || "produk") + '" src="' + esc(p.src) + '">';
+      if (p.kind === "drive")
+        return '<iframe class="preview-media" loading="lazy" allowfullscreen ' +
+          'title="Draft hasil ' + esc(nama || "produk") + '" src="' + esc(p.src) + '"></iframe>';
+      return "";
+    }).join("");
+    var tombol = links.map(function (url, i) {
+      return '<a class="btn' + (i === 0 ? " gold" : "") + '" href="' + esc(url) +
+        '" target="_blank" rel="noopener">' +
+        (links.length > 1 ? "Buka Hasil " + (i + 1) + " ↗" : "Buka Hasil ↗") + "</a>";
+    }).join("");
+    if (!media)
+      return '<div class="rowbtns">' + tombol + "</div>";
+    return '<div class="previewbox"><b>Draft hasilnya, lihat dulu ya</b>' +
+      "<p>Putar / lihat draft di sini, lalu pilih Mau Revisi atau Tidak, Sudah Pas di bawah.</p>" +
+      '<div class="preview-grid' + (links.length > 1 ? " multi" : "") + '">' + media + "</div>" +
+      '<div class="rowbtns">' + tombol + "</div></div>";
+  }
   function renderStatus() {
     if (typeof renderLatest === 'function' && document.getElementById('latestList')) renderLatest();
     var items = loadItems();
@@ -893,13 +958,12 @@ var STATUS_DATA = {
         (it.harapanVideo ? '<p class="req">Harapan video: ' + esc(it.harapanVideo) + "</p>" : "") +
         (it.request ? '<p class="req">' + esc(it.request) + "</p>" : "") +
         (it.catatanStatus ? '<p class="req">' + esc(it.catatanStatus) + "</p>" : "") +
-        (it.linkHasil ? '<div class="rowbtns"><a class="btn gold" href="' + esc(it.linkHasil) +
-          '" target="_blank" rel="noopener">Lihat Hasil ↗</a></div>' : "") +
+        previewHtml(it.linkHasil, it.nama) +
         (it.approved ? '<p class="approved">✓ Sudah di-approve</p>' : "") +
         (it.revisi ? '<p class="revnote">Revisi: ' + esc(it.revisi) + "</p>" : "") +
         ((it.linkHasil || it.status === "Review" || it.status === "Selesai" || it.status === "Live") && !it.approved
           ? '<div class="livebox"><b>Hasilnya gimana?</b>' +
-            "<p>Mau revisi, atau hasilnya sudah pas?</p>" +
+            "<p>Sudah lihat draft di atas? Mau revisi, atau hasilnya sudah pas?</p>" +
             '<div class="rowbtns">' +
               '<button type="button" class="btn gold actPilihRevisi">Mau Revisi</button>' +
               '<button type="button" class="btn actTidakRevisi">Tidak, Sudah Pas</button>' +
@@ -1048,8 +1112,8 @@ var STATUS_DATA = {
   var LATEST_DESC = {
     "Menunggu Diproses": "Bahanmu sudah kami terima dan masuk antrean. Estimasi proses ±5 menit per produk. Belum perlu melakukan apa pun.",
     "Dalam Produksi": "Sedang kami edit jadi konten siap publish, estimasi ±5 menit per produk. Tunggu update berikutnya di sini.",
-    "Review": "Hasilnya siap kamu lihat. Tekan Approve kalau sudah pas, atau Revisi kalau ada yang mau diubah.",
-    "Selesai": "Kontenmu sudah jadi. Tekan tombol di bawah untuk melihat hasilnya.",
+    "Review": "Draft hasilnya siap kamu lihat di preview bawah. Pilih Sudah Pas kalau cocok, atau Mau Revisi kalau ada yang mau diubah.",
+    "Selesai": "Kontenmu sudah jadi. Lihat hasilnya di preview bawah.",
     "Sudah Publish": "Kontenmu sudah tayang. Tekan tombol di bawah untuk melihat postingannya.",
     "Ada Kendala": "Ada yang menghambat prosesnya. Baca keterangan di bawah, lalu lakukan langkah yang diminta."
   };
@@ -1135,11 +1199,12 @@ var STATUS_DATA = {
         "<p>" + esc(r.kendala || "Tim sedang memeriksa kendalanya.") + "</p>" +
         (r.aksiClient ? '<p class="aksi"><b>Yang perlu kamu lakukan:</b> ' + esc(r.aksiClient) + "</p>" : "") +
         "</div>";
-      var linkBtn = ((r.status === "Sudah Publish" || r.status === "Selesai") && r.link)
-        ? '<a class="btn gold publish-link" href="' + esc(r.link) + '" target="_blank" rel="noopener">' +
-          (r.status === "Selesai" ? "Lihat Hasil ↗" : "Lihat Postingan ↗") + "</a>"
-        : (r.status === "Sudah Publish"
-          ? '<p class="status-desc">Link postingan menyusul di update berikutnya.</p>' : "");
+      var linkBtn = (r.link && r.status !== "Sudah Publish")
+        ? previewHtml(r.link, r.nama)
+        : ((r.status === "Sudah Publish" && r.link)
+          ? '<a class="btn gold publish-link" href="' + esc(r.link) + '" target="_blank" rel="noopener">Lihat Postingan ↗</a>'
+          : (r.status === "Sudah Publish"
+            ? '<p class="status-desc">Link postingan menyusul di update berikutnya.</p>' : ""));
       return '<article class="item">' +
         '<div class="item-top"><div><h3>' + esc(r.nama) + "</h3>" +
         (r.ts ? '<div class="when">Dikirim ' + esc(fmtDate(r.ts)) + "</div>" : "") +
