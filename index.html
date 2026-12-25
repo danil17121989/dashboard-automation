@@ -213,6 +213,7 @@
 
   /* ---------- preview draft hasil ---------- */
   .previewbox{margin-top:15px;border:1px solid rgba(201,164,92,.5);background:var(--panel2);border-radius:15px;padding:14px}
+  .jobno{font-size:12px;color:var(--gold,#c9a45c);letter-spacing:.04em;margin:2px 0 6px;word-break:break-all}
   .previewbox>b{display:block;font-size:14.5px;margin-bottom:4px}
   .previewbox>p{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.55}
   .preview-grid{display:grid;gap:12px;justify-items:center}
@@ -990,7 +991,7 @@ var STATUS_DATA = {
           (lain.length > 1 ? "Buka Hasil " + (i + 1) + " ↗" : "Buka Hasil ↗") + "</a>";
       }).join("") + "</div>";
     }
-    return '<div class="previewbox"><b>Draft hasilnya, lihat dulu ya</b>' +
+    return '<div class="previewbox"><b>Draft hasilnya, lihat dulu ya</b>' + (jobId ? '<p class="jobno">Review Job: ' + esc(jobId) + '</p>' : '') +
       "<p>Foto/video draft tampil langsung di sini. Lihat dulu, lalu pilih Mau Revisi atau Tidak, Sudah Pas di bawah.</p>" +
       '<div class="preview-grid' + (count > 1 ? " multi" : "") + '">' + media + "</div></div>";
   }
@@ -1114,7 +1115,7 @@ var STATUS_DATA = {
         "</div>";
       return '<article class="item" data-id="' + it.id + '">' +
         '<div class="item-top"><div><h3>' + esc(it.nama) + '</h3>' +
-        '<div class="when">Dikirim ' + esc(fmtDate(it.ts)) + "</div></div>" +
+        '<div class="when">Dikirim ' + esc(fmtDate(it.ts)) + '</div><div class="jobno">Job: ' + esc(it.id) + "</div></div>" +
         '<span class="pill ' + (STATUS_CLASS[it.status] || "wait") + '">' + esc(it.status) + "</span></div>" +
         '<div class="facts">' + facts.map(function (f) {
           return '<span class="fact">' + esc(f) + "</span>";
