@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Dashboard Client — Kirim Produk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0b; --panel:#121214; --panel2:#17171a; --line:#26262b;
+    --gold:#c9a45c; --gold-soft:rgba(201,164,92,.14);
+    --text:#f4f1ea; --muted:#a7a29a; --faint:#6f6c66;
+    --ok:#7fb069; --warn:#d9a441; --info:#7aa2c9; --live:#c9a45c;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(720px 360px at 85% -80px, rgba(201,164,92,.13), transparent 65%),
+      radial-gradient(560px 320px at -10% 30%, rgba(201,164,92,.05), transparent 60%);
+  }
+  .wrap{position:relative;z-index:1;max-width:1060px;margin:0 auto;padding:28px 20px 72px}
+  button,input,textarea,select{font:inherit}
+  button{cursor:pointer}
+  a{color:var(--gold)}
+
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .mark{
+    width:42px;height:42px;border:1px solid var(--gold);border-radius:12px;
+    display:grid;place-items:center;color:var(--gold);font-weight:800;font-size:19px;
+    background:var(--gold-soft);
+  }
+  .brand b{font-size:17px;letter-spacing:.02em;display:block;line-height:1.15}
+  .brand span{font-size:12.5px;color:var(--muted)}
+  .trial{
+    display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(201,164,92,.45);
+    color:var(--gold);background:var(--gold-soft);border-radius:999px;
+    padding:9px 16px;font-size:13px;font-weight:700;min-height:40px;
+  }
+  .trial i{width:7px;height:7px;border-radius:50%;background:var(--gold);flex:none}
+
+  .hero{margin:40px 0 8px;max-width:680px}
+  .hero h1{font-size:clamp(30px,5.4vw,46px);line-height:1.08;margin:0 0 14px;letter-spacing:-.02em;font-weight:800}
+  .hero h1 em{font-style:normal;color:var(--gold)}
+  .hero p{margin:0;color:var(--muted);font-size:16px;line-height:1.65}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:30px 0 34px}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .step .n{color:var(--gold);font-weight:800;font-size:13px;letter-spacing:.14em}
+  .step b{display:block;margin:8px 0 5px;font-size:15.5px}
+  .step p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:26px}
+  .card h2{margin:0 0 6px;font-size:20px;letter-spacing:-.01em}
+  .card .sub{margin:0 0 22px;color:var(--muted);font-size:14px;line-height:1.6}
+
+  label.lbl{display:block;font-size:13px;font-weight:700;letter-spacing:.04em;margin:20px 0 9px}
+  label.lbl:first-of-type{margin-top:0}
+  label.lbl .opt{color:var(--faint);font-weight:500;letter-spacing:0}
+  input[type=text],input[type=url],textarea,select{
+    width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:13px;
+    color:var(--text);padding:14px 16px;font-size:15px;outline:none;min-height:50px;
+  }
+  textarea{min-height:104px;resize:vertical;line-height:1.55}
+  input:focus,textarea:focus,select:focus{border-color:var(--gold)}
+  ::placeholder{color:var(--faint)}
+
+  .attach{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .drop{
+    border:1.5px dashed #3a3a41;border-radius:16px;background:var(--panel2);
+    padding:22px 16px;text-align:center;width:100%;color:var(--text);
+    transition:border-color .15s,background .15s;min-height:132px;
+  }
+  .drop:hover,.drop.over{border-color:var(--gold);background:var(--gold-soft)}
+  .drop svg{display:block;margin:0 auto 10px;color:var(--gold)}
+  .drop b{display:block;font-size:15px;margin-bottom:4px}
+  .drop span{font-size:12.5px;color:var(--muted);line-height:1.45;display:block}
+  .drop .count{margin-top:9px;color:var(--gold);font-weight:700;font-size:12.5px}
+  .hint{font-size:12.5px;color:var(--faint);margin:9px 2px 0;line-height:1.5}
+
+  .files{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+  .files li{
+    display:flex;align-items:center;gap:12px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:13px;padding:9px 12px;min-height:52px;
+  }
+  .thumb{width:40px;height:40px;border-radius:9px;object-fit:cover;flex:none;background:#222}
+  .thumb.ph{display:grid;place-items:center;color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.06em}
+  .files .meta{flex:1;min-width:0}
+  .files .meta b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .files .meta span{font-size:12px;color:var(--muted)}
+  .rm{
+    flex:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
+    background:transparent;color:var(--muted);font-size:17px;line-height:1;
+  }
+  .rm:hover{color:#e08a7a;border-color:#5a3a34}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    border:1px solid var(--line);background:var(--panel2);color:var(--muted);
+    border-radius:999px;padding:10px 16px;font-size:13.5px;font-weight:600;min-height:42px;
+  }
+  .chip[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
+
+  .send{
+    width:100%;margin-top:26px;border:0;border-radius:15px;min-height:56px;
+    background:linear-gradient(180deg,#d8b878,#c9a45c);color:#17130a;
+    font-size:16px;font-weight:800;letter-spacing:.01em;
+  }
+  .send:active{transform:translateY(1px)}
+  .err{display:none;margin-top:14px;border:1px solid #5a3a34;background:rgba(224,138,122,.08);
+    color:#eda894;border-radius:13px;padding:13px 16px;font-size:14px;line-height:1.55}
+  .err.show{display:block}
+
+  .done{display:none;margin-top:18px;border:1px solid rgba(201,164,92,.5);background:var(--gold-soft);
+    border-radius:16px;padding:18px}
+  .done.show{display:block}
+  .done b{font-size:15.5px}
+  .done p{margin:7px 0 0;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .done pre{
+    white-space:pre-wrap;word-break:break-word;background:#0d0d0f;border:1px solid var(--line);
+    border-radius:12px;padding:14px;font-size:13px;line-height:1.6;margin:14px 0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#e8e2d4;
+  }
+  .rowbtns{display:flex;flex-wrap:wrap;gap:9px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    border-radius:12px;padding:11px 17px;font-size:14px;font-weight:700;min-height:46px;
+    text-decoration:none;
+  }
+  .btn.gold{border-color:var(--gold);color:var(--gold);background:transparent}
+  .btn:hover{border-color:var(--gold)}
+
+  /* ---------- status ---------- */
+  .empty{border:1.5px dashed #33333a;border-radius:16px;padding:30px 20px;text-align:center;color:var(--muted)}
+  .empty b{color:var(--text);display:block;margin-bottom:6px;font-size:15.5px}
+  .empty p{margin:0;font-size:13.5px;line-height:1.6}
+  .items{display:grid;gap:14px}
+  .item{background:var(--panel2);border:1px solid var(--line);border-radius:17px;padding:19px}
+  .item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .item h3{margin:0;font-size:16.5px;line-height:1.3}
+  .item .when{font-size:12px;color:var(--faint);margin-top:4px}
+  .pill{
+    flex:none;font-size:11.5px;font-weight:800;letter-spacing:.05em;border-radius:999px;
+    padding:6px 12px;border:1px solid;white-space:nowrap;
+  }
+  .pill.wait{color:var(--warn);border-color:rgba(217,164,65,.5);background:rgba(217,164,65,.08)}
+  .pill.work{color:var(--info);border-color:rgba(122,162,201,.5);background:rgba(122,162,201,.08)}
+  .pill.review{color:#c39bd8;border-color:rgba(195,155,216,.5);background:rgba(195,155,216,.08)}
+  .pill.live{color:var(--gold);border-color:rgba(201,164,92,.6);background:var(--gold-soft)}
+  .item .facts{display:flex;flex-wrap:wrap;gap:7px;margin:13px 0 0}
+  .fact{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+  .item .req{margin:13px 0 0;color:var(--muted);font-size:13.5px;line-height:1.6;white-space:pre-wrap}
+  .item .approved{margin:13px 0 0;color:var(--ok);font-size:13.5px;font-weight:700}
+  .item .revnote{margin:13px 0 0;border-left:2px solid var(--gold);padding:2px 0 2px 13px;
+    color:var(--muted);font-size:13.5px;line-height:1.6;white-space:pre-wrap}
+  .item-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:17px;align-items:center}
+  .item-actions select{width:auto;min-height:46px;padding:10px 13px;font-size:13.5px;border-radius:12px}
+  .btn.approve{border-color:rgba(127,176,105,.55);color:var(--ok)}
+  .btn.danger{color:var(--faint);padding:11px 13px}
+  .revbox{display:none;margin-top:15px}
+  .revbox.show{display:block}
+  .revbox textarea{min-height:88px}
+  .revbox .rowbtns{margin-top:11px}
+  .livebox{margin-top:17px;border:1px solid rgba(201,164,92,.45);background:var(--gold-soft);border-radius:15px;padding:16px}
+  .livebox b{display:block;font-size:14.5px;margin-bottom:5px}
+  .livebox p{margin:0 0 13px;color:var(--muted);font-size:13px;line-height:1.55}
+  .livebox .jadwal{color:var(--gold);font-weight:700;font-size:13.5px;margin:0 0 13px}
+  .schedbox{display:none;margin-top:13px}
+  .schedbox.show{display:block}
+  .schedgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .schedgrid label{font-size:12.5px;font-weight:700;color:var(--muted)}
+  .schedgrid input{width:100%;margin-top:7px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:12px;min-height:48px;color-scheme:dark}
+  .schedgrid input:focus{border-color:var(--gold);outline:none}
+  .btn.remove-auto{color:#eda894;border-color:#5a3a34}
+  @media (max-width:560px){.schedgrid{grid-template-columns:1fr}.livebox .btn{flex:1}}
+
+
+  /* ---------- status terbaru ---------- */
+  .latest{margin:6px 0 34px;border-color:rgba(201,164,92,.45)}
+  .latest-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .latest-head h2{font-size:24px}
+  .latest-head .sub{margin-bottom:0}
+  .refresh{flex:none}
+  .updated{color:var(--gold);font-size:13px;font-weight:700;margin:14px 0 0}
+  .summary{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 18px}
+  .sum{font-size:12.5px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 12px;background:var(--panel2)}
+  .sum b{color:var(--gold)}
+  .latest-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .pill.publish{color:#17130a;border-color:var(--gold);background:linear-gradient(180deg,#d8b878,#c9a45c)}
+  .pill.kendala{color:#eda894;border-color:#5a3a34;background:rgba(224,138,122,.1)}
+  .status-desc{margin:12px 0 0;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .kendala-box{margin-top:14px;border:1px solid #5a3a34;background:rgba(224,138,122,.08);border-radius:14px;padding:15px}
+  .kendala-box b{color:#eda894;display:block;font-size:14px;margin-bottom:5px}
+  .kendala-box p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .kendala-box .aksi{margin-top:10px;color:var(--text)}
+  .kendala-box .aksi b{color:var(--gold);display:inline;font-size:13.5px}
+  .publish-link{margin-top:14px}
+  .item-update{font-size:12px;color:var(--faint);margin-top:12px}
+  @media (max-width:760px){.latest-grid{grid-template-columns:1fr}.latest-head .btn{width:100%}}
+
+  /* ---------- info ---------- */
+  .info{margin-top:20px}
+  .formats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:4px}
+  .fmt{background:var(--panel2);border:1px solid var(--line);border-radius:15px;padding:17px}
+  .fmt b{display:block;font-size:14.5px;margin-bottom:6px}
+  .fmt b::before{content:"";display:block;width:22px;height:2px;background:var(--gold);margin-bottom:11px}
+  .fmt p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+  .note{margin:18px 0 0;color:var(--muted);font-size:13.5px;line-height:1.65}
+  footer{margin-top:44px;padding-top:22px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--faint);font-size:12.5px}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:50;
+    background:#1c1c1f;border:1px solid var(--gold);color:var(--text);
+    border-radius:999px;padding:13px 22px;font-size:14px;font-weight:700;
+    transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:860px){
+    .grid{grid-template-columns:1fr}
+    .formats{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:560px){
+    .wrap{padding:20px 15px 60px}
+    .steps{grid-template-columns:1fr}
+    .card{padding:21px 18px}
+    .attach{grid-template-columns:1fr}
+    .drop{min-height:0}
+    .formats{grid-template-columns:1fr}
+    .item-actions .btn{flex:1}
+    .item-actions select{flex:1 1 100%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .toast,.send{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="mark" aria-hidden="true">D</div>
+      <div>
+        <b>Dashboard Client</b>
+        <span>Kirim produk, kami yang produksi &amp; publish</span>
+      </div>
+    </div>
+    <div class="trial"><i></i>Trial 3 hari aktif</div>
+  </header>
+
+  <section class="hero">
+    <h1>Kirim bahan produkmu, <em>kontennya kami urus.</em></h1>
+    <p>Satu produk sekali kirim. Isi nama dan deskripsinya, upload foto/videonya ke Google Drive-mu, paste link foldernya, lalu klik Proses. Pantau statusnya di sini sampai live. Tanpa serahkan password akun apa pun.</p>
+  </section>
+
+
+  <!-- ================= STATUS TERBARU ================= -->
+  <section class="card latest" aria-labelledby="latestTitle">
+    <div class="latest-head">
+      <div>
+        <h2 id="latestTitle">Status Terbaru</h2>
+        <p class="sub">Lihat di sini: produkmu sudah publish, masih diproses, atau ada kendala yang perlu kamu bantu.</p>
+      </div>
+      <button type="button" class="btn gold refresh" id="btnRefresh">↻ Refresh Status</button>
+    </div>
+    <p class="updated" id="latestUpdated">Update terakhir: —</p>
+    <div class="summary" id="latestSummary"></div>
+    <div id="latestList"></div>
+  </section>
+
+  <section class="steps" aria-label="Cara kerja">
+    <div class="step"><span class="n">01</span><b>Isi data produk</b><p>Nama produk dan deskripsi detailnya — bahan panduan kami membuat kontennya.</p></div>
+    <div class="step"><span class="n">02</span><b>Upload ke Drive-mu</b><p>Buat 1 folder untuk 1 produk, isi foto / video / foto+video, lalu paste link foldernya di form.</p></div>
+    <div class="step"><span class="n">03</span><b>Proses, review &amp; live</b><p>Klik Proses, pantau status di bawah. Saat review, tekan Approve atau minta Revisi.</p></div>
+  </section>
+
+  <div class="grid">
+    <!-- ================= FORM ================= -->
+    <section class="card" aria-labelledby="formTitle">
+      <h2 id="formTitle">Kirim 1 Produk</h2>
+      <p class="sub">Isi sekali per produk, 1 folder Drive untuk 1 produk. Punya produk lain? Kirim lagi sebagai produk baru setelah yang ini terproses.</p>
+
+      <form id="form" novalidate>
+        <label class="lbl" for="nama">Nama produk</label>
+        <input type="text" id="nama" placeholder="Contoh: Kopi Susu Gula Aren 250ml" autocomplete="off">
+
+        <label class="lbl" for="deskripsi">Deskripsi detail</label>
+        <textarea id="deskripsi" placeholder="Contoh: Kopi susu 250ml, creamy, gula aren asli. Keunggulan: tanpa pengawet, tahan 3 hari di kulkas. Target pembeli: pekerja kantoran. Harga Rp18.000, promo beli 2 gratis 1."></textarea>
+
+        <label class="lbl" for="link">Link toko / produk <span class="opt">(opsional, untuk arahan di komentar)</span></label>
+        <input type="url" id="link" placeholder="https://…" autocomplete="off">
+
+        <label class="lbl">Bahan foto / video di Google Drive</label>
+        <button type="button" class="btn gold" id="btnDrive" style="width:100%;min-height:54px;font-size:15px">Upload ke Google Drive ↗</button>
+        <p class="hint" style="margin-top:12px;line-height:1.65">
+          1. Ketuk tombol di atas, kamu diarahkan ke Google Drive-mu.<br>
+          2. Buat <b>1 folder untuk 1 produk ini</b>, isi foto saja, video saja, atau foto+video.<br>
+          3. Klik kanan foldernya → Bagikan → ubah akses jadi <b>“Siapa saja yang memiliki link dapat melihat”</b>, lalu Salin link.<br>
+          4. Balik ke sini, paste link foldernya di kolom bawah ini.
+        </p>
+        <input type="url" id="driveLink" placeholder="Paste link folder Drive di sini: https://drive.google.com/drive/folders/…" autocomplete="off" style="margin-top:12px">
+
+        <label class="lbl">Jenis konten <span class="opt">(pilih satu, opsional)</span></label>
+        <div class="chips" id="jenis">
+          <button type="button" class="chip" aria-pressed="false">Foto</button>
+          <button type="button" class="chip" aria-pressed="false">Carousel</button>
+          <button type="button" class="chip" aria-pressed="false">Video Original</button>
+          <button type="button" class="chip" aria-pressed="false">Video AI</button>
+          <button type="button" class="chip" aria-pressed="false">Video AI + Foto Produk</button>
+        </div>
+
+        <label class="lbl">Mau dipublish ke mana? <span class="opt">(boleh lebih dari satu)</span></label>
+        <div class="chips" id="platforms">
+          <button type="button" class="chip" aria-pressed="true">TikTok</button>
+          <button type="button" class="chip" aria-pressed="true">Instagram</button>
+          <button type="button" class="chip" aria-pressed="false">Threads</button>
+          <button type="button" class="chip" aria-pressed="false">Facebook</button>
+          <button type="button" class="chip" aria-pressed="false">YouTube Shorts</button>
+        </div>
+
+        <label class="lbl" for="request">Request khusus <span class="opt">(opsional)</span></label>
+        <textarea id="request" placeholder="Contoh: Tonjolkan rasa creamy-nya, target ibu muda, gaya santai. Harga promo Rp18.000 sampai akhir bulan."></textarea>
+
+        <button type="submit" class="send" id="btnKirim">Proses Produk</button>
+        <div class="err" id="err" role="alert"></div>
+
+        <div class="done" id="done">
+          <b id="doneTitle">Mengirim ke antrean…</b>
+          <p id="doneText">Produkmu sudah masuk antrean kami dan langsung kami proses. Pantau statusnya di halaman ini.</p>
+          <pre id="summary"></pre>
+          <div class="rowbtns">
+            <a class="btn gold" id="doneDrive" href="#" target="_blank" rel="noopener">Lihat Folder Drive</a>
+            <button type="button" class="btn" id="doneCopy">Salin Ringkasan</button>
+            <a class="btn" id="doneWa" href="#" target="_blank" rel="noopener">Kirim via WhatsApp</a>
+            <a class="btn" id="doneMail" href="#">Kirim via Email</a>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ================= STATUS ================= -->
+    <section class="card" aria-labelledby="statusTitle">
+      <h2 id="statusTitle">Status &amp; Hasil</h2>
+      <p class="sub">Produk yang sudah kamu kirim dari perangkat ini, beserta status produksinya.</p>
+      <div id="statusList"></div>
+    </section>
+  </div>
+
+  <!-- ================= INFO ================= -->
+  <section class="card info" aria-labelledby="infoTitle">
+    <h2 id="infoTitle">Dari bahanmu jadi apa saja?</h2>
+    <p class="sub">Satu produk bisa jadi beberapa format, disesuaikan fitur resmi tiap platform.</p>
+    <div class="formats">
+      <div class="fmt"><b>Foto siap publish</b><p>Foto biasa dipoles jadi foto produk yang rapi dan menarik.</p></div>
+      <div class="fmt"><b>Carousel</b><p>Beberapa foto jadi satu postingan geser untuk Instagram, Threads, Facebook, atau TikTok foto.</p></div>
+      <div class="fmt"><b>Video dipoles</b><p>Video aslimu diedit: potong rapi, teks, dan hook di detik awal.</p></div>
+      <div class="fmt"><b>Video AI</b><p>Foto produkmu dihidupkan jadi video pendek, bisa digabung foto produk aslinya.</p></div>
+    </div>
+    <p class="note">Catatan format: TikTok satu postingan hanya video saja atau foto carousel saja — foto dan video tidak digabung dalam satu postingan. Instagram &amp; Threads bisa campur foto + video dalam carousel. YouTube Shorts khusus video. Semua bahan satu produk cukup taruh dalam satu folder Drive yang sama, nanti kami pilah sesuai platformnya.</p>
+    <p class="note"><strong style="color:var(--gold)">Trial 3 hari:</strong> selama masa trial, kirim produk pertamamu dan lihat hasil review-nya sebelum lanjut berlangganan. Tidak perlu serahkan password — publish terjadwal kami jalankan dari sisi kami.</p>
+  </section>
+
+  <footer>
+    <span>Dashboard Client</span>
+    <span>Butuh bantuan? Hubungi kami lewat WhatsApp atau email.</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ============================================================
+   CONFIG — ganti nilai di bawah ini sesuai kebutuhan.
+   ============================================================ */
+var CONFIG = {
+  // Tombol "Upload ke Google Drive" mengarahkan client ke Drive-nya sendiri.
+  // Client membuat 1 folder per produk, lalu paste link foldernya di form.
+  driveUrl: "https://drive.google.com/drive/my-drive",
+  // Nomor WhatsApp admin, format internasional tanpa "+" dan tanpa spasi. GANTI placeholder ini.
+  whatsapp: "6280000000000",
+  // Email admin. GANTI placeholder ini.
+  email: "admin@contoh.com",
+  // URL Web App antrean (Apps Script /exec). Isi setelah deploy:
+  // klik Proses langsung masuk antrean tim, tanpa kirim WhatsApp/email.
+  // Kosong = mode lama (ringkasan dikirim manual via WhatsApp/email).
+  endpointUrl: "https://script.google.com/macros/s/AKfycbxo9T9aPkf1_WzEtEt3_p8WtZbqRlLJZndIZ3H82EiM0ZXAAsOnqLXE7Bh4lO-H50adCg/exec"
+};
+
+
+/* ============================================================
+   STATUS_DATA — DIEDIT TIM DI SINI.
+   Ini sumber status resmi dari tim. Ganti / tambah baris di
+   "items" setiap ada perubahan, lalu simpan & kirim ulang
+   file HTML ini ke client (atau upload versi terbarunya).
+
+   Pilihan status (tulis persis salah satu):
+     "Menunggu Diproses" | "Dalam Produksi" | "Review"
+     "Sudah Publish"     | "Ada Kendala"
+
+   Isi tiap produk:
+     nama          : nama produk (samakan dengan nama saat client kirim)
+     status        : salah satu pilihan di atas
+     link          : link postingan, isi kalau Sudah Publish (boleh "")
+     kendala       : keterangan kendala, isi kalau Ada Kendala (boleh "")
+     aksiClient    : apa yang perlu client lakukan (boleh "")
+     updateTerakhir: contoh "24 Des 2026, 19.48 WIB" (boleh "")
+
+   Contoh baris (hapus tanda komentar untuk memakai):
+   // { nama: "Kopi Susu Gula Aren 250ml", status: "Sudah Publish",
+   //   link: "https://www.tiktok.com/@akun/video/123",
+   //   kendala: "", aksiClient: "", updateTerakhir: "24 Des 2026, 19.48 WIB" },
+   // { nama: "Sikat Gigi Anak", status: "Ada Kendala",
+   //   link: "", kendala: "Foto produk buram, teks kemasan tidak terbaca.",
+   //   aksiClient: "Upload ulang 3 foto produk yang terang ke folder Drive produk ini, lalu kabari kami.",
+   //   updateTerakhir: "24 Des 2026, 19.48 WIB" },
+   ============================================================ */
+var STATUS_DATA = {
+  // Update terakhir keseluruhan, contoh: "24 Des 2026, 19.48 WIB"
+  updateTerakhir: "",
+  items: [
+    // Tambahkan produk di sini, satu baris per produk.
+  ]
+};
+
+/* Catatan teknis (jujur, biar tidak ada yang dikira otomatis):
+   File HTML statis TIDAK bisa menerima upload file dari client.
+   Jadi bahannya tetap di Google Drive client sendiri: client membuat
+   1 folder per produk (isi foto / video / foto+video), mengatur akses
+   "siapa saja yang memiliki link dapat melihat", lalu paste link
+   foldernya di form. Tombol Proses menyalin ringkasan berisi data
+   produk + link folder itu untuk dikirim ke tim.
+   Daftar status di bawah tersimpan lokal di browser (localStorage),
+   bukan data dari server. */
+
+(function () {
+  "use strict";
+
+  var STATUSES = ["Menunggu Diproses", "Dalam Produksi", "Review", "Live"];
+  var STATUS_CLASS = { "Menunggu Diproses": "wait", "Dalam Produksi": "work", "Review": "review", "Live": "live" };
+  var LS_KEY = "dashboardClientProduk";
+
+  var lastSummary = "";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var toastTimer = null;
+
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3200);
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function fmtDate(ts) {
+    try {
+      return new Date(ts).toLocaleString("id-ID", {
+        day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+      });
+    } catch (e) { return ""; }
+  }
+
+  function fmtJadwal(v) {
+    if (!v) return "";
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return v;
+    try {
+      return d.toLocaleString("id-ID", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+      }) + " WIB";
+    } catch (e) { return v; }
+  }
+
+  /* ---------- chip platform ---------- */
+  $("platforms").addEventListener("click", function (e) {
+    var chip = e.target.closest(".chip");
+    if (!chip) return;
+    chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") === "true" ? "false" : "true");
+  });
+  $("jenis").addEventListener("click", function (e) {
+    var chip = e.target.closest(".chip");
+    if (!chip) return;
+    var was = chip.getAttribute("aria-pressed") === "true";
+    Array.prototype.forEach.call($("jenis").querySelectorAll(".chip"), function (c) {
+      c.setAttribute("aria-pressed", "false");
+    });
+    chip.setAttribute("aria-pressed", was ? "false" : "true");
+  });
+  function selectedJenis() {
+    var c = document.querySelector('#jenis .chip[aria-pressed="true"]');
+    return c ? c.textContent.trim() : "";
+  }
+  function validDriveLink(v) {
+    return /^https:\/\/drive\.google\.com\/(drive\/(u\/\d+\/)?folders\/[\w-]+|open\?id=[\w-]+)/.test(v || "");
+  }
+  $("btnDrive").addEventListener("click", function () {
+    window.open(CONFIG.driveUrl, "_blank", "noopener");
+    toast("Buat 1 folder untuk produk ini, upload bahannya, lalu salin link foldernya.");
+  });
+  function selectedPlatforms() {
+    return Array.prototype.map.call(
+      document.querySelectorAll('#platforms .chip[aria-pressed="true"]'),
+      function (c) { return c.textContent.trim(); }
+    );
+  }
+
+  /* ---------- simpan lokal ---------- */
+  // Fallback memori: di preview/iframe tertentu localStorage diblokir,
+  // status tetap harus muncul selama halaman terbuka.
+  var memoryItems = null;
+  function loadItems() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(arr) && arr.length) { memoryItems = arr; return arr; }
+      return memoryItems || (Array.isArray(arr) ? arr : []);
+    } catch (e) { return memoryItems || []; }
+  }
+  function saveItems(items) {
+    memoryItems = items;
+    try { localStorage.setItem(LS_KEY, JSON.stringify(items)); } catch (e) { /* diblokir: fallback memori di atas */ }
+  }
+
+  /* ---------- ringkasan & kirim ---------- */
+  function buildSummary(data) {
+    var lines = [
+      "REQUEST PRODUK BARU",
+      "Nama produk: " + data.nama,
+      "Deskripsi detail: " + (data.deskripsi || "-")
+    ];
+    if (data.link) lines.push("Link toko/produk: " + data.link);
+    lines.push("Link folder Drive: " + data.driveLink);
+    lines.push("Jenis konten: " + (data.jenis || "-"));
+    lines.push("Publish ke: " + (data.platforms.length ? data.platforms.join(", ") : "-"));
+    lines.push("Request khusus: " + (data.request || "-"));
+    lines.push("Dikirim: " + fmtDate(data.ts));
+    return lines.join("\n");
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); resolve(); }
+      catch (e) { reject(e); }
+      document.body.removeChild(ta);
+    });
+  }
+
+  function waLink(text) {
+    return "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(text);
+  }
+  function mailLink(subject, body) {
+    return "mailto:" + CONFIG.email + "?subject=" + encodeURIComponent(subject) +
+      "&body=" + encodeURIComponent(body);
+  }
+
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var err = $("err");
+    var nama = $("nama").value.trim();
+    var deskripsi = $("deskripsi").value.trim();
+    var link = $("link").value.trim();
+    var driveLink = $("driveLink").value.trim();
+    var request = $("request").value.trim();
+
+    function fail(msg) {
+      err.textContent = msg;
+      err.classList.add("show");
+      err.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    err.classList.remove("show");
+
+    if (!nama) return fail("Isi nama produk dulu ya.");
+    if (!driveLink)
+      return fail("Paste link folder Google Drive bahannya dulu ya. Belum upload? Ketuk tombol Upload ke Google Drive di atas.");
+    if (!validDriveLink(driveLink))
+      return fail("Link-nya belum terbaca sebagai link folder Google Drive. Salin link foldernya dari Drive (Bagikan → Salin link), lalu paste di sini.");
+
+    var data = {
+      id: Date.now(),
+      ts: Date.now(),
+      nama: nama,
+      deskripsi: deskripsi,
+      link: link,
+      driveLink: driveLink,
+      jenis: selectedJenis(),
+      platforms: selectedPlatforms(),
+      request: request,
+      status: "Menunggu Diproses",
+      approved: false,
+      revisi: ""
+    };
+
+    lastSummary = buildSummary(data);
+
+    // Simpan ke daftar status lokal.
+    var items = loadItems();
+    items.unshift(data);
+    saveItems(items);
+    renderStatus();
+
+    $("summary").textContent = lastSummary;
+    $("doneDrive").href = driveLink;
+    $("doneWa").href = waLink(lastSummary);
+    $("doneMail").href = mailLink("Request Produk: " + nama, lastSummary);
+
+    if (CONFIG.endpointUrl) {
+      // Kirim terverifikasi: sukses HANYA kalau server membalas ok:true.
+      // Server membalas Access-Control-Allow-Origin:*, jadi respons bisa
+      // dibaca walau dashboard dibuka sebagai file lokal. text/plain
+      // menghindari preflight CORS (Apps Script tidak melayani OPTIONS).
+      $("doneWa").style.display = "none";
+      $("doneMail").style.display = "none";
+      $("doneTitle").textContent = "Mengirim ke antrean\u2026";
+      $("doneText").textContent = "Tunggu sebentar, kami pastikan dulu kirimanmu benar-benar sampai.";
+      var payloadObj = {
+        id: data.id, nama: nama, deskripsi: deskripsi, link: link,
+        driveLink: driveLink, jenis: data.jenis, platforms: data.platforms,
+        request: request, ringkasan: lastSummary
+      };
+      var payload = JSON.stringify(payloadObj);
+      function terkonfirmasi() {
+        $("doneTitle").textContent = "Produkmu masuk antrean produksi.";
+        $("doneText").textContent =
+          "Server kami sudah mengonfirmasi kirimanmu masuk antrean dan langsung kami proses. Pantau statusnya di halaman ini.";
+        toast("Masuk antrean. Terima kasih!");
+      }
+      function belumTerkonfirmasi() {
+        // Jalur cadangan terkirim tapi server tidak bisa dikonfirmasi dari
+        // perangkat ini: jangan klaim sukses, tampilkan jalur manual.
+        $("doneWa").style.display = "";
+        $("doneMail").style.display = "";
+        $("doneTitle").textContent = "Kirimanmu sedang kami pastikan.";
+        $("doneText").textContent =
+          "Kami belum menerima konfirmasi server dari perangkat ini. Supaya pasti sampai, kirim juga ringkasan di bawah ini lewat WhatsApp/email \u2014 kiriman dobel otomatis kami saring, jadi aman.";
+        copyText(lastSummary);
+        toast("Belum terkonfirmasi, kirim juga via WhatsApp/email ya.");
+      }
+      function gagalTotal() {
+        $("doneWa").style.display = "";
+        $("doneMail").style.display = "";
+        $("doneTitle").textContent = "Kiriman belum sampai.";
+        $("doneText").textContent =
+          "Koneksi ke antrean kami lagi bermasalah. Kirim ringkasan di bawah ini lewat WhatsApp/email supaya tetap kami proses.";
+        copyText(lastSummary);
+        toast("Gagal kirim otomatis, pakai tombol WhatsApp/email ya.");
+      }
+      // Cadangan: form POST ke iframe tersembunyi (navigasi form klasik,
+      // lolos batasan fetch/beacon dari file lokal & pemblokir browser).
+      // Body text/plain dibuat berbentuk JSON utuh agar server menerimanya;
+      // id sama, jadi server menyaring dobel bila kiriman pertama sampai.
+      function kirimViaForm() {
+        var frame = document.createElement("iframe");
+        frame.name = "antreanFrame" + data.id;
+        frame.style.display = "none";
+        document.body.appendChild(frame);
+        var form = document.createElement("form");
+        form.method = "POST";
+        form.action = CONFIG.endpointUrl;
+        form.target = frame.name;
+        form.enctype = "text/plain";
+        form.style.display = "none";
+        var input = document.createElement("input");
+        input.type = "hidden";
+        input.name = payload.slice(0, -1) + ',"_":"';
+        input.value = '"}';
+        form.appendChild(input);
+        document.body.appendChild(form);
+        var selesai = false;
+        var timer = setTimeout(function () {
+          if (selesai) return; selesai = true;
+          gagalTotal();
+        }, 12000);
+        var waktuKirim = Date.now();
+        frame.onload = function () {
+          // Abaikan load awal iframe kosong (terjadi nyaris seketika,
+          // respons server butuh waktu lebih lama dari ini).
+          if (Date.now() - waktuKirim < 700) return;
+          if (selesai) return; selesai = true;
+          clearTimeout(timer);
+          belumTerkonfirmasi();
+        };
+        form.submit();
+      }
+      fetch(CONFIG.endpointUrl, {
+        method: "POST",
+        mode: "cors",
+        credentials: "omit",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: payload
+      }).then(function (r) { return r.text(); })
+        .then(function (t) {
+          var j = null;
+          try { j = JSON.parse(t); } catch (e) { j = null; }
+          if (j && j.ok) return terkonfirmasi();
+          kirimViaForm();
+        })
+        .catch(function () { kirimViaForm(); });
+    } else {
+      copyText(lastSummary).then(
+        function () { toast("Ringkasan tersalin. Kirim ke kami lewat WhatsApp/email ya."); },
+        function () { toast("Salin ringkasan dari kotak di bawah, lalu kirim ke kami."); }
+      );
+      $("doneText").textContent =
+        "Ringkasan di bawah ini sudah tersalin, lengkap dengan link folder Drive bahannya. Kirim ringkasannya ke kami lewat WhatsApp/email supaya langsung kami proses, lalu pantau statusnya di halaman ini.";
+    }
+    $("done").classList.add("show");
+    $("done").scrollIntoView({ behavior: "smooth", block: "center" });
+
+    // Bersihkan form untuk produk berikutnya (ringkasan tetap tampil).
+    $("nama").value = ""; $("deskripsi").value = ""; $("link").value = "";
+    $("driveLink").value = ""; $("request").value = "";
+    Array.prototype.forEach.call($("jenis").querySelectorAll(".chip"), function (c) {
+      c.setAttribute("aria-pressed", "false");
+    });
+  });
+
+  $("doneCopy").addEventListener("click", function () {
+    if (!lastSummary) return;
+    copyText(lastSummary).then(
+      function () { toast("Ringkasan tersalin."); },
+      function () { toast("Gagal menyalin otomatis — blok teks ringkasannya lalu salin manual."); }
+    );
+  });
+
+  /* ---------- status & hasil ---------- */
+  function renderStatus() {
+    if (typeof renderLatest === 'function' && document.getElementById('latestList')) renderLatest();
+    var items = loadItems();
+    var box = $("statusList");
+    if (!items.length) {
+      box.innerHTML =
+        '<div class="empty"><b>Belum ada produk terkirim</b>' +
+        "<p>Produk pertamamu akan muncul di sini setelah kamu tekan Proses Produk. " +
+        "Statusnya bergerak dari Menunggu Diproses sampai Live.</p></div>";
+      return;
+    }
+    box.innerHTML = '<div class="items">' + items.map(function (it) {
+      var facts = [];
+      if (it.jenis) facts.push(it.jenis);
+      if (it.driveLink) facts.push("Folder Drive");
+      if (it.fotoNames) facts.push(it.fotoNames.length + " foto");
+      if (it.videoNames) facts.push(it.videoNames.length + " video");
+      facts = facts.concat(it.platforms || []);
+      var opts = STATUSES.map(function (s) {
+        return '<option value="' + esc(s) + '"' + (s === it.status ? " selected" : "") + ">" + esc(s) + "</option>";
+      }).join("");
+      var jadwal = it.jadwalAuto || "";
+      var tgl = jadwal ? jadwal.slice(0, 10) : "";
+      var jam = jadwal ? jadwal.slice(11, 16) : "";
+      var liveBox = it.status !== "Live" ? "" :
+        '<div class="livebox">' +
+          "<b>Sudah publish. Selanjutnya mau apa?</b>" +
+          "<p>Pilih hapus produk ini dari automation, atau jadwalkan posting auto berikutnya.</p>" +
+          (jadwal ? '<p class="jadwal">Posting auto berikutnya: ' + esc(fmtJadwal(jadwal)) + "</p>" : "") +
+          '<div class="rowbtns">' +
+            '<button type="button" class="btn gold actJadwal">' + (jadwal ? "Ubah Jadwal Posting Auto" : "Jadwalkan Posting Auto") + "</button>" +
+            (jadwal ? '<button type="button" class="btn actBatalJadwal">Batalkan Jadwal</button>' : "") +
+            '<button type="button" class="btn remove-auto actHapusAutomation">Hapus Produk Ini dari Automation</button>' +
+          "</div>" +
+          '<div class="schedbox">' +
+            '<div class="schedgrid">' +
+              '<label>Tanggal posting<input type="date" class="schedDate" value="' + esc(tgl) + '"></label>' +
+              '<label>Jam posting<input type="time" class="schedTime" value="' + esc(jam) + '"></label>' +
+            "</div>" +
+            '<div class="rowbtns" style="margin-top:12px">' +
+              '<button type="button" class="btn gold actSimpanJadwal">Simpan Jadwal</button>' +
+              '<button type="button" class="btn actTutupJadwal">Tutup</button>' +
+            "</div>" +
+          "</div>" +
+        "</div>";
+      return '<article class="item" data-id="' + it.id + '">' +
+        '<div class="item-top"><div><h3>' + esc(it.nama) + '</h3>' +
+        '<div class="when">Dikirim ' + esc(fmtDate(it.ts)) + "</div></div>" +
+        '<span class="pill ' + (STATUS_CLASS[it.status] || "wait") + '">' + esc(it.status) + "</span></div>" +
+        '<div class="facts">' + facts.map(function (f) {
+          return '<span class="fact">' + esc(f) + "</span>";
+        }).join("") + "</div>" +
+        (it.request ? '<p class="req">' + esc(it.request) + "</p>" : "") +
+        (it.approved ? '<p class="approved">✓ Sudah di-approve</p>' : "") +
+        (it.revisi ? '<p class="revnote">Revisi: ' + esc(it.revisi) + "</p>" : "") +
+        '<div class="item-actions">' +
+          '<select class="statusSel" aria-label="Ubah status ' + esc(it.nama) + '">' + opts + "</select>" +
+          '<button type="button" class="btn approve actApprove">Approve</button>' +
+          '<button type="button" class="btn actRevisi">Revisi</button>' +
+        "</div>" + liveBox +
+        '<div class="revbox">' +
+          '<textarea class="revText" placeholder="Tulis komentar revisinya. Contoh: teks harga kurang besar, ganti foto pertama.">' + esc(it.revisi || "") + "</textarea>" +
+          '<div class="rowbtns">' +
+            '<button type="button" class="btn gold actSimpanRevisi">Simpan Revisi</button>' +
+            '<a class="btn actWaRevisi" href="#" target="_blank" rel="noopener">Kirim via WhatsApp</a>' +
+            '<a class="btn actMailRevisi" href="#">Kirim via Email</a>' +
+          "</div>" +
+        "</div>" +
+      "</article>";
+    }).join("") + "</div>";
+
+    Array.prototype.forEach.call(box.querySelectorAll(".item"), function (el) {
+      var id = Number(el.getAttribute("data-id"));
+      function find() {
+        var arr = loadItems();
+        var found = null;
+        arr.forEach(function (x) { if (x.id === id) found = x; });
+        return { arr: arr, item: found };
+      }
+      function persist(arr) { saveItems(arr); renderStatus(); }
+
+      el.querySelector(".statusSel").addEventListener("change", function () {
+        var r = find(); if (!r.item) return;
+        r.item.status = this.value;
+        persist(r.arr);
+        toast("Status diperbarui: " + this.value);
+      });
+
+      el.querySelector(".actApprove").addEventListener("click", function () {
+        var r = find(); if (!r.item) return;
+        r.item.approved = true;
+        r.item.status = "Live";
+        persist(r.arr);
+        toast("Approve tercatat. Produk siap live.");
+      });
+
+      var revbox = el.querySelector(".revbox");
+      var revText = el.querySelector(".revText");
+      var waA = el.querySelector(".actWaRevisi");
+      var mailA = el.querySelector(".actMailRevisi");
+      function refreshRevLinks() {
+        var r = find(); if (!r.item) return;
+        var text = "REVISI PRODUK\nNama produk: " + r.item.nama +
+          "\nKomentar revisi: " + (revText.value.trim() || "-");
+        waA.href = waLink(text);
+        mailA.href = mailLink("Revisi Produk: " + r.item.nama, text);
+      }
+      el.querySelector(".actRevisi").addEventListener("click", function () {
+        revbox.classList.toggle("show");
+        refreshRevLinks();
+        if (revbox.classList.contains("show")) revText.focus();
+      });
+      revText.addEventListener("input", refreshRevLinks);
+      el.querySelector(".actSimpanRevisi").addEventListener("click", function () {
+        var r = find(); if (!r.item) return;
+        r.item.revisi = revText.value.trim();
+        r.item.approved = false;
+        if (r.item.status === "Live") r.item.status = "Review";
+        persist(r.arr);
+        toast("Komentar revisi tersimpan. Kirim juga via WhatsApp/email biar cepat terbaca.");
+      });
+
+      var btnHapusAuto = el.querySelector(".actHapusAutomation");
+      if (btnHapusAuto) btnHapusAuto.addEventListener("click", function () {
+        var r = find(); if (!r.item) return;
+        if (!window.confirm('Hapus "' + r.item.nama + '" dari automation? Produk ini tidak akan diposting auto lagi.')) return;
+        persist(r.arr.filter(function (x) { return x.id !== id; }));
+        toast("Produk dihapus dari automation.");
+      });
+
+      var schedbox = el.querySelector(".schedbox");
+      var btnJadwal = el.querySelector(".actJadwal");
+      if (btnJadwal && schedbox) {
+        btnJadwal.addEventListener("click", function () {
+          schedbox.classList.toggle("show");
+          if (schedbox.classList.contains("show")) {
+            var d = el.querySelector(".schedDate");
+            if (d) d.focus();
+          }
+        });
+        el.querySelector(".actTutupJadwal").addEventListener("click", function () {
+          schedbox.classList.remove("show");
+        });
+        el.querySelector(".actSimpanJadwal").addEventListener("click", function () {
+          var tglVal = el.querySelector(".schedDate").value;
+          var jamVal = el.querySelector(".schedTime").value;
+          if (!tglVal || !jamVal) { toast("Pilih tanggal dan jam posting dulu ya."); return; }
+          var r = find(); if (!r.item) return;
+          r.item.jadwalAuto = tglVal + "T" + jamVal;
+          persist(r.arr);
+          toast("Posting auto dijadwalkan: " + fmtJadwal(r.item.jadwalAuto));
+        });
+      }
+      var btnBatalJadwal = el.querySelector(".actBatalJadwal");
+      if (btnBatalJadwal) btnBatalJadwal.addEventListener("click", function () {
+        var r = find(); if (!r.item) return;
+        if (!window.confirm("Batalkan jadwal posting auto untuk produk ini?")) return;
+        delete r.item.jadwalAuto;
+        persist(r.arr);
+        toast("Jadwal posting auto dibatalkan.");
+      });
+    });
+  }
+
+
+  /* ---------- status terbaru (data tim + data lokal) ---------- */
+  var LATEST_DESC = {
+    "Menunggu Diproses": "Bahanmu sudah kami terima dan masuk antrean. Belum perlu melakukan apa pun.",
+    "Dalam Produksi": "Sedang kami edit jadi konten siap publish. Tunggu update berikutnya di sini.",
+    "Review": "Hasilnya siap kamu lihat. Tekan Approve kalau sudah pas, atau Revisi kalau ada yang mau diubah.",
+    "Sudah Publish": "Kontenmu sudah tayang. Tekan tombol di bawah untuk melihat postingannya.",
+    "Ada Kendala": "Ada yang menghambat prosesnya. Baca keterangan di bawah, lalu lakukan langkah yang diminta."
+  };
+  var LATEST_CLASS = {
+    "Menunggu Diproses": "wait", "Dalam Produksi": "work", "Review": "review",
+    "Sudah Publish": "publish", "Ada Kendala": "kendala"
+  };
+
+  function normStatus(v) {
+    var t = String(v || "").trim().toLowerCase();
+    if (t === "live" || t === "sudah publish" || t === "publish" || t === "sudah tayang") return "Sudah Publish";
+    if (t === "ada kendala" || t === "kendala" || t === "bermasalah") return "Ada Kendala";
+    if (t === "dalam produksi" || t === "produksi" || t === "diproses") return "Dalam Produksi";
+    if (t === "review") return "Review";
+    return "Menunggu Diproses";
+  }
+  function nameKey(v) { return String(v || "").trim().toLowerCase().replace(/\s+/g, " "); }
+
+  function mergedLatest() {
+    var team = (typeof STATUS_DATA !== "undefined" && STATUS_DATA && Array.isArray(STATUS_DATA.items))
+      ? STATUS_DATA.items : [];
+    var byName = {};
+    var out = [];
+    loadItems().forEach(function (it) {
+      var row = {
+        nama: it.nama, status: normStatus(it.status), link: it.linkPublish || "",
+        kendala: "", aksiClient: "", updateTerakhir: "",
+        foto: it.fotoNames ? it.fotoNames.length : null,
+        video: it.videoNames ? it.videoNames.length : null,
+        platforms: it.platforms || [], ts: it.ts
+      };
+      byName[nameKey(it.nama)] = row;
+      out.push(row);
+    });
+    team.forEach(function (t) {
+      if (!t || !t.nama) return;
+      var row = byName[nameKey(t.nama)];
+      if (!row) {
+        row = { nama: t.nama, foto: null, video: null, platforms: [], ts: null };
+        byName[nameKey(t.nama)] = row;
+        out.unshift(row);
+      }
+      // Data tim adalah status resmi: menimpa status lokal.
+      row.status = normStatus(t.status);
+      row.link = t.link || row.link || "";
+      row.kendala = t.kendala || "";
+      row.aksiClient = t.aksiClient || "";
+      row.updateTerakhir = t.updateTerakhir || "";
+    });
+    return out;
+  }
+
+  function renderLatest() {
+    var rows = mergedLatest();
+    var globalUpdate = (typeof STATUS_DATA !== "undefined" && STATUS_DATA && STATUS_DATA.updateTerakhir) || "";
+    var perItem = rows.map(function (r) { return r.updateTerakhir; }).filter(Boolean);
+    $("latestUpdated").textContent = "Update terakhir: " +
+      (globalUpdate || perItem[0] || "belum ada update dari tim");
+
+    var counts = {};
+    rows.forEach(function (r) { counts[r.status] = (counts[r.status] || 0) + 1; });
+    $("latestSummary").innerHTML = Object.keys(LATEST_DESC).map(function (st) {
+      return '<span class="sum">' + esc(st) + ": <b>" + (counts[st] || 0) + "</b></span>";
+    }).join("");
+
+    var box = $("latestList");
+    if (!rows.length) {
+      box.innerHTML = '<div class="empty"><b>Belum ada status produk</b>' +
+        "<p>Kirim produk pertamamu lewat form di bawah. Statusnya akan muncul di sini: " +
+        "menunggu, diproduksi, review, sudah publish, atau ada kendala.</p></div>";
+      return;
+    }
+    box.innerHTML = '<div class="latest-grid">' + rows.map(function (r) {
+      var facts = [];
+      if (r.foto !== null && r.foto !== undefined) facts.push(r.foto + " foto");
+      if (r.video !== null && r.video !== undefined) facts.push(r.video + " video");
+      facts = facts.concat(r.platforms || []);
+      var kendala = r.status !== "Ada Kendala" ? "" :
+        '<div class="kendala-box"><b>Ada kendala</b>' +
+        "<p>" + esc(r.kendala || "Tim sedang memeriksa kendalanya.") + "</p>" +
+        (r.aksiClient ? '<p class="aksi"><b>Yang perlu kamu lakukan:</b> ' + esc(r.aksiClient) + "</p>" : "") +
+        "</div>";
+      var linkBtn = (r.status === "Sudah Publish" && r.link)
+        ? '<a class="btn gold publish-link" href="' + esc(r.link) + '" target="_blank" rel="noopener">Lihat Postingan ↗</a>'
+        : (r.status === "Sudah Publish"
+          ? '<p class="status-desc">Link postingan menyusul di update berikutnya.</p>' : "");
+      return '<article class="item">' +
+        '<div class="item-top"><div><h3>' + esc(r.nama) + "</h3>" +
+        (r.ts ? '<div class="when">Dikirim ' + esc(fmtDate(r.ts)) + "</div>" : "") +
+        '</div><span class="pill ' + LATEST_CLASS[r.status] + '">' + esc(r.status) + "</span></div>" +
+        (facts.length ? '<div class="facts">' + facts.map(function (f) {
+          return '<span class="fact">' + esc(f) + "</span>";
+        }).join("") + "</div>" : "") +
+        '<p class="status-desc">' + esc(LATEST_DESC[r.status]) + "</p>" +
+        kendala + linkBtn +
+        (r.updateTerakhir ? '<p class="item-update">Update produk ini: ' + esc(r.updateTerakhir) + "</p>" : "") +
+      "</article>";
+    }).join("") + "</div>";
+  }
+
+  $("btnRefresh").addEventListener("click", function () {
+    renderLatest();
+    renderStatus();
+    toast("Status terbaru dimuat.");
+  });
+
+  renderStatus();
+  renderLatest();
+})();
+</script>
+</body>
+</html>
