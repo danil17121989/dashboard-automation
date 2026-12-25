@@ -431,6 +431,10 @@
         <label class="lbl" for="request">Request khusus <span class="opt">(opsional)</span></label>
         <textarea id="request" placeholder="Contoh: Tonjolkan rasa creamy-nya, target ibu muda, gaya santai. Harga promo Rp18.000 sampai akhir bulan."></textarea>
 
+        <label class="lbl" for="linkContoh">Link contoh editing Instagram / TikTok <span class="opt">(opsional)</span></label>
+        <input type="url" id="linkContoh" placeholder="Contoh: https://www.instagram.com/reel/... atau https://www.tiktok.com/@akun/video/..." autocomplete="off">
+        <p class="hint">Punya contoh foto/video yang cara editing-nya kamu suka? Paste link Instagram atau TikTok-nya di sini. Gaya editing hasilmu kami ikuti dari contoh itu: ritme potongan, gaya teks, warna, transisi, dan hook-nya. Isi dan produknya tetap punyamu sendiri dari bahan yang kamu upload, bukan meniru produk atau konten orang lain. Tidak punya contoh? Kosongkan saja, gaya editing kami yang atur.</p>
+
         <div class="err" id="trialHabis" role="alert"></div>
         <button type="submit" class="send" id="btnKirim">Proses Produk</button>
         <div class="prog" id="prog"><div class="bar"><div class="fill" id="progFill"></div></div><p id="progText"></p></div>
@@ -763,6 +767,7 @@ var STATUS_DATA = {
     lines.push("Jenis konten: " + (data.jenis || "-"));
     lines.push("Publish ke: " + (data.platforms.length ? data.platforms.join(", ") : "-"));
     if (data.harapanVideo) lines.push("Harapan video: " + data.harapanVideo);
+    if (data.linkContoh) lines.push("Link contoh editing: " + data.linkContoh);
     lines.push("Request khusus: " + (data.request || "-"));
     lines.push("Dikirim: " + fmtDate(data.ts));
     return lines.join("\n");
@@ -826,6 +831,7 @@ var STATUS_DATA = {
     var driveLink = $("driveLink").value.trim();
     var request = $("request").value.trim();
     var harapanVideo = $("harapanVideo").value.trim();
+    var linkContoh = $("linkContoh").value.trim();
     var modeEdit = selectedModeEdit();
     var promptManual = modeEdit === "Manual Edit" ? $("promptManual").value.trim() : "";
 
@@ -854,6 +860,8 @@ var STATUS_DATA = {
       return fail("Kamu pilih Manual Edit, isi dulu prompt videonya ya, atau pindah ke Auto Edit biar kami yang atur prompt-nya.");
     if (!bahan.length && !driveLink)
       return fail("Upload foto/video produknya dulu ya, ketuk kotak Foto Produk atau Video Produk di atas.");
+    if (linkContoh && !/^https:\/\/(www\.|m\.|vm\.|vt\.)?(instagram\.com|tiktok\.com)\//i.test(linkContoh))
+      return fail("Link contoh editing-nya harus link Instagram atau TikTok ya, atau kosongkan saja kalau tidak ada contoh.");
     if (driveLink && !validDriveLink(driveLink))
       return fail("Link Drive-nya belum terbaca. Kosongkan saja kalau bahannya sudah kamu upload di sini.");
 
@@ -861,7 +869,7 @@ var STATUS_DATA = {
     var data = {
       id: jobId, ts: Date.now(), nama: nama, deskripsi: deskripsi, link: link,
       driveLink: driveLink, jenis: jenis, platforms: selectedPlatforms(),
-      request: request, harapanVideo: harapanVideo,
+      request: request, harapanVideo: harapanVideo, linkContoh: linkContoh,
       modeEdit: modeEdit, promptManual: promptManual,
       status: "Menunggu Diproses", linkHasil: "", catatanStatus: "",
       approved: false, revisi: "",
@@ -914,7 +922,7 @@ var STATUS_DATA = {
       return postRetry({
         action: "finish", id: jobId, clientId: clientId, nama: nama, deskripsi: deskripsi, link: link,
         driveLink: driveLink, jenis: data.jenis, platforms: data.platforms,
-        request: request, harapanVideo: harapanVideo,
+        request: request, harapanVideo: harapanVideo, linkContoh: linkContoh,
         modeEdit: modeEdit, promptManual: promptManual,
         ringkasan: lastSummary, files: metas
       }, 0);
@@ -934,7 +942,7 @@ var STATUS_DATA = {
       toast("Masuk antrean. Terima kasih!");
       $("nama").value = ""; $("deskripsi").value = ""; $("link").value = "";
       $("driveLink").value = ""; $("request").value = "";
-      $("harapanVideo").value = ""; $("promptManual").value = "";
+      $("harapanVideo").value = ""; $("promptManual").value = ""; $("linkContoh").value = "";
       Array.prototype.forEach.call($("modeEdit").querySelectorAll(".modecard"), function (c) {
         c.setAttribute("aria-pressed", c.getAttribute("data-mode") === "Auto Edit" ? "true" : "false");
       });
@@ -1229,6 +1237,7 @@ var STATUS_DATA = {
         }).join("") + "</div>" +
         (it.promptManual ? '<p class="req">Prompt manual: ' + esc(it.promptManual) + "</p>" : "") +
         (it.harapanVideo ? '<p class="req">Harapan video: ' + esc(it.harapanVideo) + "</p>" : "") +
+        (it.linkContoh ? '<p class="req">Contoh editing: ' + esc(it.linkContoh) + "</p>" : "") +
         (it.request ? '<p class="req">' + esc(it.request) + "</p>" : "") +
         (catatanClient(it.catatanStatus) ? '<p class="req">' + esc(catatanClient(it.catatanStatus)) + "</p>" : "") +
         previewHtml(it.linkHasil, it.nama, it.preview, it.id, it.updateTerakhir) +
