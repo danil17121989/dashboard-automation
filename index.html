@@ -228,6 +228,9 @@
   .connectbox>b{display:block;font-size:14.5px;margin-bottom:4px}
   .connectbox>p{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.55}
   .previewbox .rowbtns{margin-top:12px;justify-content:center}
+  .connect-plat{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:var(--panel)}
+  .connect-plat>b{display:block;font-size:14px;margin-bottom:6px}
+  .connect-plat ol{margin:0 0 10px;padding-left:18px;color:var(--muted);font-size:13px;line-height:1.6}
 
   /* ---------- status terbaru ---------- */
   .latest{margin:6px 0 34px;border-color:rgba(201,164,92,.45)}
@@ -463,7 +466,7 @@
       <div class="fmt"><b>Video AI + Foto Produk</b><p>Seperti Video AI, plus foto produk hasil edit. Kamu dapat dua hasil: video dan foto.</p></div>
     </div>
     <p class="note">Catatan format: TikTok satu postingan hanya video saja atau foto carousel saja — foto dan video tidak digabung dalam satu postingan. Instagram &amp; Threads bisa campur foto + video dalam carousel. YouTube Shorts khusus video. Semua bahan satu produk cukup upload sekaligus di form ini, nanti kami pilah sesuai platformnya.</p>
-    <p class="note"><strong style="color:var(--gold)">Trial 1 hari:</strong> selama masa trial, kirim produk pertamamu dan lihat hasil review-nya sebelum lanjut berlangganan. Tidak perlu serahkan password — publish terjadwal kami jalankan dari sisi kami.</p>
+    <p class="note"><strong style="color:var(--gold)">Trial 1 hari:</strong> selama masa trial, kirim produk pertamamu dan lihat hasil review-nya sebelum lanjut berlangganan. Kamu tidak pernah perlu menyerahkan password atau kode OTP ke kami. Setelah hasil kamu approve, kamu cukup login sendiri sekali di halaman resmi platform tujuan (atau memberi akses resmi seperti undangan pengelola) supaya konten bisa kami publish-kan untukmu.</p>
   </section>
 
   <footer>
@@ -496,7 +499,8 @@ var CONFIG = {
     "Instagram": "https://www.instagram.com/accounts/login/",
     "Facebook": "https://business.facebook.com/",
     "Threads": "https://www.threads.net/login",
-    "YouTube": "https://studio.youtube.com/"
+    "YouTube": "https://studio.youtube.com/",
+    "YouTube Shorts": "https://studio.youtube.com/"
   }
 };
 
@@ -1063,22 +1067,46 @@ var STATUS_DATA = {
   /* ---------- connect akun: hanya setelah client approve ---------- */
   // Alur: preview draft -> Sudah Pas -> baru langkah connect akun publish
   // tampil. Sebelum approve, bagian ini tidak dirender sama sekali.
+  var CONNECT_STEPS = {
+    "TikTok": ["Klik tombol di bawah, login sendiri di halaman resmi TikTok (password & OTP hanya kamu yang pegang, jangan berikan ke siapa pun).",
+      "Setelah login, kabari tim LarisPost — sesi loginmu dipakai untuk publish konten yang sudah kamu approve, termasuk menempel keranjang kuning produk tokomu.",
+      "Catatan jujur: TikTok tidak menyediakan delegasi resmi untuk akun biasa, jadi langkah login sekali ini memang wajib dari kamu. Setelah itu kamu tidak perlu login lagi untuk tiap postingan."],
+    "Instagram": ["Pastikan akun Instagram kamu akun Profesional/Bisnis dan terhubung ke Halaman Facebook tokomu.",
+      "Klik tombol di bawah untuk membuka Meta Business Suite, login sendiri di halaman resmi Meta.",
+      "Di Business Suite, tambahkan tim LarisPost sebagai partner/orang dengan izin konten (email tim kami berikan) — tanpa menyerahkan password. Akses ini bisa kamu cabut kapan saja."],
+    "Facebook": ["Klik tombol di bawah untuk membuka Meta Business Suite, login sendiri di halaman resmi Meta.",
+      "Di Business Suite, beri tim LarisPost akses ke Halaman Facebook tokomu sebagai partner/orang dengan izin konten (email tim kami berikan).",
+      "Tanpa password, dan akses bisa kamu cabut kapan saja dari pengaturan Business Suite."],
+    "Threads": ["Threads terhubung ke akun Instagram kamu, jadi pastikan Instagram tokomu sudah aktif.",
+      "Klik tombol di bawah, login sendiri sekali di halaman resmi Threads memakai akun Instagram kamu (password & OTP jangan berikan ke siapa pun).",
+      "Setelah login, kabari tim LarisPost — publish berikutnya kami jalankan untukmu."],
+    "YouTube": ["Klik tombol di bawah untuk membuka YouTube Studio, login sendiri di halaman resmi Google.",
+      "Di YouTube Studio: Setelan > Izin > Undang, masukkan email tim LarisPost (kami berikan) sebagai Editor/Manager.",
+      "Tanpa password, dan undangan ini bisa kamu cabut kapan saja dari menu yang sama."],
+    "YouTube Shorts": ["Klik tombol di bawah untuk membuka YouTube Studio, login sendiri di halaman resmi Google.",
+      "Di YouTube Studio: Setelan > Izin > Undang, masukkan email tim LarisPost (kami berikan) sebagai Editor/Manager.",
+      "Tanpa password, dan undangan ini bisa kamu cabut kapan saja dari menu yang sama."]
+  };
   function connectHtml(it) {
     if (!it || !it.approved) return "";
     var links = CONFIG.connectLinks || {};
     var plats = (it.platforms && it.platforms.length)
-      ? it.platforms : Object.keys(links);
-    var btns = plats.filter(function (p) { return links[p]; }).map(function (p) {
-      return '<a class="btn gold" href="' + esc(links[p]) +
-        '" target="_blank" rel="noopener">Connect ' + esc(p) + " ↗</a>";
+      ? it.platforms : Object.keys(CONNECT_STEPS).filter(function (p) { return p !== "YouTube"; });
+    var cards = plats.filter(function (p) { return links[p] && CONNECT_STEPS[p]; }).map(function (p) {
+      var steps = CONNECT_STEPS[p].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
+      return '<div class="connect-plat"><b>' + esc(p) + "</b><ol>" + steps + "</ol>" +
+        '<a class="btn gold" href="' + esc(links[p]) +
+        '" target="_blank" rel="noopener">Buka halaman resmi ' + esc(p) + " \u2197</a></div>";
     }).join("");
-    if (!btns) return "";
-    return '<div class="connectbox"><b>Terakhir: connect akun untuk publish</b>' +
-      "<p>Hasilnya sudah pas. Sekarang hubungkan akun tujuan publish di bawah " +
-      "supaya kontennya bisa langsung tayang. Login sendiri di halaman resmi " +
-      "platformnya, lalu ikuti arahan tim untuk memberi akses publish. " +
-      "Jangan berikan password atau kode OTP ke siapa pun.</p>" +
-      '<div class="rowbtns">' + btns + "</div></div>";
+    if (!cards) return "";
+    return '<div class="connectbox"><b>Terakhir: sambungkan akun untuk publish</b>' +
+      "<p>Hasilnya sudah pas. Supaya kontennya bisa tayang di akunmu, sambungkan " +
+      "platform tujuan di bawah. Kamu <b>tidak pernah</b> perlu memberikan password " +
+      "atau kode OTP ke kami — login hanya kamu lakukan sendiri di halaman resmi " +
+      "platformnya, atau kamu memberi akses resmi yang bisa dicabut kapan saja. " +
+      "Kami jujur: platform memang mewajibkan langkah sekali ini dari pemilik akun, " +
+      "tidak ada cara resmi publish ke akunmu tanpa itu. Setelah tersambung, " +
+      "publish berikutnya kami yang jalankan, kamu terima beres.</p>" + cards + "</div>";
   }
   function renderStatus() {
     if (typeof renderLatest === 'function' && document.getElementById('latestList')) renderLatest();
