@@ -220,7 +220,11 @@
   .preview-media{width:min(100%,360px);max-height:560px;border-radius:12px;background:#000;border:1px solid var(--line);display:block}
   video.preview-media{aspect-ratio:9/16;object-fit:contain}
   img.preview-media{object-fit:contain}
-  iframe.preview-media{width:min(100%,360px);aspect-ratio:9/16;border:1px solid var(--line)}
+  .preview-slot{width:min(100%,360px);display:grid;justify-items:center}
+  .preview-loading{width:min(100%,360px);aspect-ratio:9/16;display:grid;place-items:center;align-content:center;gap:12px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:13px;background:var(--panel)}
+  .connectbox{margin-top:14px;border:1px solid rgba(201,164,92,.65);background:var(--panel2);border-radius:15px;padding:14px}
+  .connectbox>b{display:block;font-size:14.5px;margin-bottom:4px}
+  .connectbox>p{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.55}
   .previewbox .rowbtns{margin-top:12px;justify-content:center}
 
   /* ---------- status terbaru ---------- */
@@ -468,7 +472,16 @@ var CONFIG = {
   // URL Web App antrean (Apps Script /exec). Isi setelah deploy:
   // klik Proses langsung masuk antrean tim, tanpa kirim WhatsApp/email.
   // Kosong = mode lama (ringkasan dikirim manual via WhatsApp/email).
-  endpointUrl: "https://script.google.com/macros/s/AKfycbxo9T9aPkf1_WzEtEt3_p8WtZbqRlLJZndIZ3H82EiM0ZXAAsOnqLXE7Bh4lO-H50adCg/exec"
+  endpointUrl: "https://script.google.com/macros/s/AKfycbxo9T9aPkf1_WzEtEt3_p8WtZbqRlLJZndIZ3H82EiM0ZXAAsOnqLXE7Bh4lO-H50adCg/exec",
+  // Link connect akun publish. HANYA tampil setelah client klik
+  // Tidak, Sudah Pas. Ganti URL di sini kalau alur connect berubah.
+  connectLinks: {
+    "TikTok": "https://www.tiktok.com/login",
+    "Instagram": "https://www.instagram.com/accounts/login/",
+    "Facebook": "https://business.facebook.com/",
+    "Threads": "https://www.threads.net/login",
+    "YouTube": "https://studio.youtube.com/"
+  }
 };
 
 
@@ -916,57 +929,142 @@ var STATUS_DATA = {
   });
 
   /* ---------- status & hasil ---------- */
-  /* ---------- preview draft hasil (link_hasil) ---------- */
-  // link_hasil boleh 1 URL atau beberapa URL dipisah baris/spasi.
-  // Format yang dirender langsung di dashboard:
-  //  - file video langsung .mp4/.webm/.mov  -> video player
-  //  - file foto langsung .jpg/.png/.webp/.gif -> gambar
-  //  - link file Google Drive .../file/d/<id>/view -> player Drive /preview
-  //    (file hasil wajib anyone-with-link viewer, client tanpa login;
-  //     yang dibagikan file hasil saja, bukan folder antrean)
-  // Selain itu (folder Drive, link postingan, dll) -> tombol buka saja.
+  /* ---------- preview draft hasil: native di dashboard ---------- */
+  // Preview TIDAK lewat Google Drive: backend menyajikan byte file hasil
+  // job ini per potongan, dashboard merakitnya jadi Blob dan menampilkannya
+  // langsung sebagai foto/video di sini. Client tidak melihat link Drive,
+  // tidak perlu login, dan hanya bisa membuka preview job miliknya.
+  var previewCache = {};   // key job|versi|index -> objectURL
+  var previewLoading = {};
   function previewLinks(linkHasil) {
     return String(linkHasil || "").split(/[\s,;]+/).map(function (s) {
       return s.trim();
     }).filter(function (s) { return /^https:\/\//i.test(s); });
   }
-  function previewKind(url) {
-    var drive = url.match(/^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/i) ||
-      url.match(/^https:\/\/drive\.google\.com\/open\?id=([\w-]+)/i) ||
-      url.match(/^https:\/\/drive\.google\.com\/uc\?(?:export=\w+&)?id=([\w-]+)/i);
-    if (drive) return { kind: "drive", src: "https://drive.google.com/file/d/" + drive[1] + "/preview" };
+  function previewDirectKind(url) {
+    if (/drive\.google\.com/i.test(url)) return null; // Drive tidak dirender
     var path = url.split(/[?#]/)[0].toLowerCase();
-    if (/\.(mp4|webm|mov|m4v)$/.test(path)) return { kind: "video", src: url };
-    if (/\.(jpe?g|png|webp|gif|avif)$/.test(path)) return { kind: "image", src: url };
-    return { kind: "link", src: url };
+    if (/\.(mp4|webm|mov|m4v)$/.test(path)) return "video";
+    if (/\.(jpe?g|png|webp|gif|avif)$/.test(path)) return "image";
+    return null;
   }
-  function previewHtml(linkHasil, nama) {
-    var links = previewLinks(linkHasil);
-    if (!links.length) return "";
-    var media = links.map(function (url) {
-      var p = previewKind(url);
-      if (p.kind === "video")
-        return '<video class="preview-media" controls playsinline preload="metadata" src="' +
-          esc(p.src) + '"></video>';
-      if (p.kind === "image")
-        return '<img class="preview-media" loading="lazy" alt="Draft hasil ' +
-          esc(nama || "produk") + '" src="' + esc(p.src) + '">';
-      if (p.kind === "drive")
-        return '<iframe class="preview-media" loading="lazy" allowfullscreen ' +
-          'title="Draft hasil ' + esc(nama || "produk") + '" src="' + esc(p.src) + '"></iframe>';
-      return "";
-    }).join("");
-    var tombol = links.map(function (url, i) {
-      return '<a class="btn' + (i === 0 ? " gold" : "") + '" href="' + esc(url) +
-        '" target="_blank" rel="noopener">' +
-        (links.length > 1 ? "Buka Hasil " + (i + 1) + " ↗" : "Buka Hasil ↗") + "</a>";
-    }).join("");
-    if (!media)
-      return '<div class="rowbtns">' + tombol + "</div>";
+  function previewMediaTag(kind, src, nama) {
+    if (kind === "video")
+      return '<video class="preview-media" controls playsinline preload="metadata" src="' +
+        esc(src) + '"></video>';
+    return '<img class="preview-media" alt="Draft hasil ' +
+      esc(nama || "produk") + '" src="' + esc(src) + '">';
+  }
+  function previewHtml(linkHasil, nama, preview, jobId, versi) {
+    var list = Array.isArray(preview) ? preview : [];
+    var media = "", count = 0;
+    if (list.length && jobId) {
+      count = list.length;
+      media = list.map(function (p) {
+        var key = jobId + "|" + (versi || "") + "|" + p.index;
+        if (previewCache[key]) return previewMediaTag(p.kind, previewCache[key], nama);
+        return '<div class="preview-slot" data-preview-job="' + esc(jobId) +
+          '" data-preview-index="' + p.index + '" data-preview-kind="' + esc(p.kind) +
+          '" data-preview-versi="' + esc(versi || "") + '" data-preview-nama="' +
+          esc(nama || "produk") + '"><div class="preview-loading">Memuat preview ' +
+          (p.kind === "video" ? "video" : "foto") + '…</div></div>';
+      }).join("");
+    } else {
+      // Fallback lama: hanya file foto/video langsung (bukan Drive).
+      var direct = previewLinks(linkHasil).filter(function (u) {
+        return previewDirectKind(u);
+      });
+      count = direct.length;
+      media = direct.map(function (u) {
+        return previewMediaTag(previewDirectKind(u), u, nama);
+      }).join("");
+    }
+    if (!media) {
+      var lain = previewLinks(linkHasil).filter(function (u) {
+        return !/drive\.google\.com/i.test(u);
+      });
+      if (!lain.length) return "";
+      return '<div class="rowbtns">' + lain.map(function (u, i) {
+        return '<a class="btn' + (i === 0 ? " gold" : "") + '" href="' + esc(u) +
+          '" target="_blank" rel="noopener">' +
+          (lain.length > 1 ? "Buka Hasil " + (i + 1) + " ↗" : "Buka Hasil ↗") + "</a>";
+      }).join("") + "</div>";
+    }
     return '<div class="previewbox"><b>Draft hasilnya, lihat dulu ya</b>' +
-      "<p>Putar / lihat draft di sini, lalu pilih Mau Revisi atau Tidak, Sudah Pas di bawah.</p>" +
-      '<div class="preview-grid' + (links.length > 1 ? " multi" : "") + '">' + media + "</div>" +
-      '<div class="rowbtns">' + tombol + "</div></div>";
+      "<p>Foto/video draft tampil langsung di sini. Lihat dulu, lalu pilih Mau Revisi atau Tidak, Sudah Pas di bawah.</p>" +
+      '<div class="preview-grid' + (count > 1 ? " multi" : "") + '">' + media + "</div></div>";
+  }
+  function b64ToBytes(b64) {
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  function fetchPreviewFile(jobId, index, versi) {
+    var key = jobId + "|" + (versi || "") + "|" + index;
+    if (previewCache[key]) return Promise.resolve(previewCache[key]);
+    if (previewLoading[key]) return previewLoading[key];
+    var parts = [], mime = "application/octet-stream";
+    function ambil(part) {
+      var url = CONFIG.endpointUrl + "?job=" + encodeURIComponent(jobId) +
+        "&previewFile=" + encodeURIComponent(index) + "&part=" + part;
+      return fetch(url, { method: "GET", mode: "cors", credentials: "omit" })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j || !j.ok) throw new Error((j && j.error) || "preview gagal dimuat");
+          mime = j.mime || mime;
+          parts[j.part] = b64ToBytes(j.data || "");
+          if (j.part + 1 < j.totalParts) return ambil(j.part + 1);
+          var blob = new Blob(parts, { type: mime });
+          previewCache[key] = URL.createObjectURL(blob);
+          return previewCache[key];
+        });
+    }
+    previewLoading[key] = ambil(0).then(function (u) {
+      delete previewLoading[key]; return u;
+    }, function (e) { delete previewLoading[key]; throw e; });
+    return previewLoading[key];
+  }
+  function hydratePreviews() {
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-preview-job]"), function (slot) {
+        if (slot.getAttribute("data-preview-state")) return;
+        slot.setAttribute("data-preview-state", "loading");
+        var jobId = slot.getAttribute("data-preview-job");
+        var index = slot.getAttribute("data-preview-index");
+        var kind = slot.getAttribute("data-preview-kind");
+        var versi = slot.getAttribute("data-preview-versi");
+        var nama = slot.getAttribute("data-preview-nama");
+        fetchPreviewFile(jobId, index, versi).then(function (url) {
+          slot.innerHTML = previewMediaTag(kind, url, nama);
+          slot.setAttribute("data-preview-state", "done");
+        }).catch(function () {
+          slot.innerHTML = '<div class="preview-loading">Preview belum bisa dimuat. ' +
+            '<button type="button" class="btn previewRetry">Coba Lagi</button></div>';
+          slot.removeAttribute("data-preview-state");
+          var btn = slot.querySelector(".previewRetry");
+          if (btn) btn.addEventListener("click", function () { hydratePreviews(); });
+        });
+      });
+  }
+  /* ---------- connect akun: hanya setelah client approve ---------- */
+  // Alur: preview draft -> Sudah Pas -> baru langkah connect akun publish
+  // tampil. Sebelum approve, bagian ini tidak dirender sama sekali.
+  function connectHtml(it) {
+    if (!it || !it.approved) return "";
+    var links = CONFIG.connectLinks || {};
+    var plats = (it.platforms && it.platforms.length)
+      ? it.platforms : Object.keys(links);
+    var btns = plats.filter(function (p) { return links[p]; }).map(function (p) {
+      return '<a class="btn gold" href="' + esc(links[p]) +
+        '" target="_blank" rel="noopener">Connect ' + esc(p) + " ↗</a>";
+    }).join("");
+    if (!btns) return "";
+    return '<div class="connectbox"><b>Terakhir: connect akun untuk publish</b>' +
+      "<p>Hasilnya sudah pas. Sekarang hubungkan akun tujuan publish di bawah " +
+      "supaya kontennya bisa langsung tayang. Login sendiri di halaman resmi " +
+      "platformnya, lalu ikuti arahan tim untuk memberi akses publish. " +
+      "Jangan berikan password atau kode OTP ke siapa pun.</p>" +
+      '<div class="rowbtns">' + btns + "</div></div>";
   }
   function renderStatus() {
     if (typeof renderLatest === 'function' && document.getElementById('latestList')) renderLatest();
@@ -1025,10 +1123,11 @@ var STATUS_DATA = {
         (it.harapanVideo ? '<p class="req">Harapan video: ' + esc(it.harapanVideo) + "</p>" : "") +
         (it.request ? '<p class="req">' + esc(it.request) + "</p>" : "") +
         (it.catatanStatus ? '<p class="req">' + esc(it.catatanStatus) + "</p>" : "") +
-        previewHtml(it.linkHasil, it.nama) +
+        previewHtml(it.linkHasil, it.nama, it.preview, it.id, it.updateTerakhir) +
+        connectHtml(it) +
         (it.approved ? '<p class="approved">✓ Sudah di-approve</p>' : "") +
         (it.revisi ? '<p class="revnote">Revisi: ' + esc(it.revisi) + "</p>" : "") +
-        ((it.linkHasil || it.status === "Review" || it.status === "Selesai" || it.status === "Live") && !it.approved
+        (((it.preview && it.preview.length) || it.linkHasil || it.status === "Review" || it.status === "Selesai" || it.status === "Live") && !it.approved
           ? '<div class="livebox"><b>Hasilnya gimana?</b>' +
             "<p>Sudah lihat draft di atas? Mau revisi, atau hasilnya sudah pas?</p>" +
             '<div class="rowbtns">' +
@@ -1108,7 +1207,7 @@ var STATUS_DATA = {
           r2.item.approved = true;
           r2.item.status = "Selesai";
           persist(r2.arr);
-          toast("Siap, hasil diterima tanpa revisi. Terima kasih!");
+          toast("Siap, hasil sudah pas. Lanjut connect akun untuk publish di bawah ya.");
         }).catch(function () {
           toast("Belum terkirim, cek koneksi lalu coba lagi ya.");
         });
@@ -1172,8 +1271,8 @@ var STATUS_DATA = {
         toast("Jadwal posting auto dibatalkan.");
       });
     });
+    hydratePreviews();
   }
-
 
   /* ---------- status terbaru (data tim + data lokal) ---------- */
   var LATEST_DESC = {
@@ -1207,6 +1306,7 @@ var STATUS_DATA = {
     var out = [];
     loadItems().forEach(function (it) {
       var row = {
+        id: it.id, preview: it.preview || [], approved: !!it.approved,
         nama: it.nama, status: normStatus(it.status),
         link: it.linkHasil || it.linkPublish || "",
         kendala: it.status === "Ada Kendala" ? (it.catatanStatus || "") : "",
@@ -1266,8 +1366,9 @@ var STATUS_DATA = {
         "<p>" + esc(r.kendala || "Tim sedang memeriksa kendalanya.") + "</p>" +
         (r.aksiClient ? '<p class="aksi"><b>Yang perlu kamu lakukan:</b> ' + esc(r.aksiClient) + "</p>" : "") +
         "</div>";
-      var linkBtn = (r.link && r.status !== "Sudah Publish")
-        ? previewHtml(r.link, r.nama)
+      var linkBtn = (((r.preview && r.preview.length) || r.link) && r.status !== "Sudah Publish")
+        ? previewHtml(r.link, r.nama, r.preview, r.id, r.updateTerakhir) +
+          connectHtml(r)
         : ((r.status === "Sudah Publish" && r.link)
           ? '<a class="btn gold publish-link" href="' + esc(r.link) + '" target="_blank" rel="noopener">Lihat Postingan ↗</a>'
           : (r.status === "Sudah Publish"
@@ -1284,6 +1385,7 @@ var STATUS_DATA = {
         (r.updateTerakhir ? '<p class="item-update">Update produk ini: ' + esc(r.updateTerakhir) + "</p>" : "") +
       "</article>";
     }).join("") + "</div>";
+    hydratePreviews();
   }
 
   /* ---------- status live dari server ---------- */
@@ -1305,9 +1407,13 @@ var STATUS_DATA = {
           if (String(it.id) !== String(job.id)) return;
           var st = job.status === "Sudah Publish" ? "Live" : job.status;
           if (it.status !== st || (it.linkHasil || "") !== (job.linkHasil || "") ||
+              JSON.stringify(it.preview || []) !== JSON.stringify(job.preview || []) ||
+              !!it.approved !== !!job.approved ||
               (it.catatanStatus || "") !== (job.catatan || "")) berubah = true;
           it.status = st;
           it.linkHasil = job.linkHasil || "";
+          it.preview = job.preview || [];
+          if (job.approved) it.approved = true;
           it.catatanStatus = job.catatan || "";
           it.updateTerakhir = job.updateTerakhir || "";
         });
