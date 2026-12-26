@@ -1238,7 +1238,34 @@ var STATUS_DATA = {
     btn.disabled = true;
     var labelAwal = btn.textContent;
     btn.textContent = "Mengirim permintaan...";
-    postRetry({ action: "connect-request", jobId: jobId, platform: platform }, 0)
+    // Respons backend kadang putus di tengah jalan padahal request-nya
+    // sudah diproses server. Jadi kegagalan POST tidak langsung dianggap
+    // gagal: verifikasi dulu lewat status job (GET), ulangi beberapa
+    // siklus sebelum menyerah. Request ini idempoten di server.
+    function verifikasiConnect() {
+      return fetch(CONFIG.endpointUrl + "?job=" + encodeURIComponent(jobId),
+        { method: "GET", mode: "cors", credentials: "omit" })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var c = j && j.ok && j.job && j.job.connect;
+          if (c && c.platform === platform && c.status)
+            return { ok: true, connect: c };
+          throw new Error("belum tercatat");
+        });
+    }
+    function kirimConnect(siklus) {
+      return postJson({ action: "connect-request", jobId: jobId, platform: platform })
+        .catch(function (e) {
+          return new Promise(function (res) { setTimeout(res, 2000); })
+            .then(verifikasiConnect)
+            .catch(function () {
+              if (siklus >= 4) throw e;
+              return new Promise(function (res) { setTimeout(res, 2000); })
+                .then(function () { return kirimConnect(siklus + 1); });
+            });
+        });
+    }
+    kirimConnect(0)
       .then(function (j) {
         var arr = loadItems();
         arr.forEach(function (it) {
