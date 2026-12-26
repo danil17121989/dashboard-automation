@@ -311,7 +311,7 @@
 
   <section class="hero">
     <h1>Kirim bahan produkmu, <em>kontennya kami urus.</em></h1>
-    <p>Di LarisPost, satu produk sekali kirim. Isi nama dan deskripsinya, upload foto/videonya langsung di sini, lalu klik Proses. Pantau statusnya di sini sampai live. Estimasi proses ±5 menit per produk. Tanpa serahkan password akun apa pun.</p>
+    <p>Di LarisPost, satu produk sekali kirim. Isi nama dan deskripsinya, upload foto/videonya langsung di sini, lalu klik Proses. Pantau statusnya di sini sampai live. Estimasi proses ±5 menit per produk. Konten yang sudah kamu approve tayang dalam batch posting harian pukul <b>19.00 WIB</b>. Tanpa serahkan password akun apa pun.</p>
   </section>
 
 
@@ -320,7 +320,7 @@
     <div class="latest-head">
       <div>
         <h2 id="latestTitle">Status Terbaru</h2>
-        <p class="sub">Lihat di sini: produkmu sudah publish, masih diproses, atau ada kendala yang perlu kamu bantu.</p>
+        <p class="sub">Lihat di sini: produkmu sudah publish, masih diproses, atau ada kendala yang perlu kamu bantu. Jadwal posting batch: <b>setiap hari 19.00 WIB</b> — admin login sekali sehari untuk menerbitkan semua konten yang sudah approve.</p>
       </div>
       <button type="button" class="btn gold refresh" id="btnRefresh">↻ Refresh Status</button>
     </div>
@@ -332,7 +332,7 @@
   <section class="steps" aria-label="Cara kerja">
     <div class="step"><span class="n">01</span><b>Isi data produk</b><p>Nama produk dan deskripsi detailnya — bahan panduan kami membuat kontennya.</p></div>
     <div class="step"><span class="n">02</span><b>Upload bahanmu</b><p>Pilih foto saja, video saja, atau foto+video langsung dari HP/komputermu di form bawah.</p></div>
-    <div class="step"><span class="n">03</span><b>Proses, review &amp; live</b><p>Klik Proses, estimasi ±5 menit per produk, lalu pantau status di bawah. Saat draft tampil, lihat preview-nya lalu pilih Sudah Pas atau Mau Revisi.</p></div>
+    <div class="step"><span class="n">03</span><b>Proses, review &amp; live</b><p>Klik Proses, estimasi ±5 menit per produk, lalu pantau status di bawah. Saat draft tampil, lihat preview-nya lalu pilih Sudah Pas atau Mau Revisi. Yang sudah pas masuk antrean batch posting 19.00 WIB.</p></div>
   </section>
 
   <div class="grid">
@@ -1151,7 +1151,7 @@ var STATUS_DATA = {
   var CONNECT_STEPS = {
     "TikTok": ["Klik tombol Connect / Reconnect TikTok di bawah. Tombol ini mengirim permintaan connect ke tim LarisPost — bukan membuka login di HP/browser kamu, dan tidak meminta password.",
       "Tim menyiapkan sesi browser khusus untuk akunmu, lalu mengirim link sesi aman ke kamu. Buka link itu dan login sendiri di halaman resmi TikTok. Password & OTP hanya kamu yang ketik di halaman resmi itu, tidak pernah masuk dashboard dan tidak pernah ke tim.",
-      "Setelah kamu login, sesi itu tinggal di browser tim. Dari situ publish konten yang sudah kamu approve kami jalankan otomatis, termasuk menempel keranjang kuning produk tokomu, dan sesinya kami jaga tetap hidup.",
+      "Setelah kamu login, sesi itu tinggal di browser tim. Dari situ konten yang sudah kamu approve kami terbitkan dalam batch posting harian pukul 19.00 WIB, termasuk menempel keranjang kuning produk tokomu. Admin login sekali sehari menjelang batch itu, jadi kamu tidak perlu login berulang.",
       "Catatan jujur: TikTok tidak menyediakan delegasi resmi untuk akun biasa dan sesi bisa terputus dari sisi platform. Kalau itu terjadi, kembali ke dashboard ini dan klik Connect / Reconnect TikTok lagi — tim menyiapkan sesi baru dan mengirim link sesi aman lagi untuk kamu login sendiri."],
     "Instagram": ["Pastikan akun Instagram kamu akun Profesional/Bisnis dan terhubung ke Halaman Facebook tokomu.",
       "Klik tombol di bawah untuk membuka Meta Business Suite, login sendiri di halaman resmi Meta.",
@@ -1162,7 +1162,7 @@ var STATUS_DATA = {
     "Threads": ["Threads terhubung ke akun Instagram kamu, jadi pastikan Instagram tokomu sudah aktif.",
       "Klik tombol Connect / Reconnect Threads di bawah. Tombol ini mengirim permintaan connect ke tim LarisPost — bukan membuka login di HP/browser kamu, dan tidak meminta password.",
       "Tim menyiapkan sesi browser khusus untuk akunmu, lalu mengirim link sesi aman ke kamu. Buka link itu dan login sendiri di halaman resmi Threads memakai akun Instagram kamu. Password & OTP hanya kamu yang ketik di halaman resmi itu, tidak pernah masuk dashboard dan tidak pernah ke tim.",
-      "Setelah kamu login, sesi itu tinggal di browser tim dan publish berikutnya kami jalankan otomatis, sesinya kami jaga tetap hidup. Kalau sesi terputus dari sisi platform, klik Connect / Reconnect Threads lagi di dashboard ini — tim menyiapkan sesi baru dan mengirim link sesi aman lagi."],
+      "Setelah kamu login, sesi itu tinggal di browser tim dan konten yang sudah approve kami terbitkan dalam batch posting harian pukul 19.00 WIB. Admin login sekali sehari menjelang batch itu. Kalau sesi terputus dari sisi platform, klik Connect / Reconnect Threads lagi di dashboard ini — tim menyiapkan sesi baru dan mengirim link sesi aman lagi."],
     "YouTube": ["Klik tombol di bawah untuk membuka YouTube Studio, login sendiri di halaman resmi Google.",
       "Di YouTube Studio: Setelan > Izin > Undang, masukkan email tim LarisPost (kami berikan) sebagai Editor/Manager.",
       "Tanpa password, dan undangan ini bisa kamu cabut kapan saja dari menu yang sama."],
@@ -1181,7 +1181,7 @@ var STATUS_DATA = {
     "Connect diminta": "Permintaan connect sudah masuk ke tim. Tim sedang menyiapkan sesi browser untuk akunmu, link sesi aman akan dikirim ke kamu — tunggu link itu, jangan login lewat tempat lain.",
     "Sesi disiapkan": "Sesi browser untuk akunmu sudah disiapkan tim. Link sesi aman sedang dikirim ke kamu, buka link itu lalu login sendiri di halaman resmi platform.",
     "Menunggu login client": "Link sesi aman sudah dikirim. Buka link itu dan login sendiri di halaman resmi platform supaya sesinya tersambung ke tim.",
-    "Terconnect": "Akunmu sudah tersambung. Publish berikutnya kami jalankan otomatis dari sesi tim. Kalau nanti sesi terputus, klik Reconnect di bawah.",
+    "Terconnect": "Akunmu sudah tersambung. Konten yang sudah approve tayang dalam batch posting harian pukul 19.00 WIB dari sesi tim. Kalau nanti sesi terputus, klik Reconnect di bawah.",
     "Sesi terputus": "Sesi akunmu terputus dari sisi platform. Klik Reconnect di bawah, tim menyiapkan sesi baru dan mengirim link sesi aman lagi."
   };
   function connectHtml(it) {
@@ -1225,7 +1225,7 @@ var STATUS_DATA = {
       "link sesi aman yang tim kirim, lalu sesi itu tinggal di browser tim untuk " +
       "publish otomatis. Login di HP/browser kamu sendiri tidak menyambungkan " +
       "sesi publish ke tim, jadi ikuti link sesi dari tim ya. Setelah tersambung, " +
-      "publish berikutnya kami yang jalankan, kamu terima beres.</p>" + cards + "</div>";
+      "konten yang sudah approve kami terbitkan dalam batch posting harian pukul 19.00 WIB — admin login sekali sehari, kamu terima beres.</p>" + cards + "</div>";
   }
   // Klik Connect/Reconnect TikTok/Threads: kirim request ke backend.
   // Tidak membuka halaman login, tidak meminta password/OTP.
