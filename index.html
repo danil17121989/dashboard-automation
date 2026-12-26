@@ -673,7 +673,7 @@ var STATUS_DATA = {
   }
   /* ---------- upload foto/video langsung ---------- */
   var MAX_FILES = 20, MAX_FILE = 50 * 1024 * 1024, MAX_TOTAL = 100 * 1024 * 1024;
-  var CHUNK = 3 * 1024 * 1024;
+  var CHUNK = 1 * 1024 * 1024; // 1MB: POST ringan, retry murah, backend tidak timeout
   var bahan = []; // {file, url}
   function fmtSize(n) {
     if (n >= 1024 * 1024) return (n / 1048576).toFixed(1).replace(".", ",") + " MB";
@@ -805,8 +805,12 @@ var STATUS_DATA = {
   }
   function postRetry(obj, coba) {
     return postJson(obj).catch(function (e) {
-      if (coba >= 2) throw e;
-      return new Promise(function (res) { setTimeout(res, 1500); })
+      // Error validasi/limit tidak akan berubah dengan retry.
+      if (/limit habis|tidak valid|wajib|kosong|harus|terlalu besar|kebanyakan|belum sampai|tidak ditemukan/i.test(e.message || "") &&
+          !/lock timeout/i.test(e.message || "")) throw e;
+      if (coba >= 5) throw e;
+      var jeda = [1500, 3000, 6000, 10000, 15000][coba] || 15000;
+      return new Promise(function (res) { setTimeout(res, jeda); })
         .then(function () { return postRetry(obj, coba + 1); });
     });
   }
@@ -867,7 +871,21 @@ var STATUS_DATA = {
     if (driveLink && !validDriveLink(driveLink))
       return fail("Link Drive-nya belum terbaca. Kosongkan saja kalau bahannya sudah kamu upload di sini.");
 
-    var jobId = "job-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+    // Klik Proses lagi setelah gagal memakai jobId yang sama untuk kiriman
+    // yang sama: upload/finish idempoten di server, trial tidak kepotong dua kali.
+    var sidik = nama + "|" + jenis + "|" + bahan.map(function (b) {
+      return b.file.name + ":" + b.file.size;
+    }).join(",");
+    var jobId = "";
+    try {
+      var pending = JSON.parse(localStorage.getItem("larispost-pending-submit") || "null");
+      if (pending && pending.sidik === sidik && pending.jobId) jobId = pending.jobId;
+    } catch (e) {}
+    if (!jobId) {
+      jobId = "job-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+      try { localStorage.setItem("larispost-pending-submit",
+        JSON.stringify({ sidik: sidik, jobId: jobId })); } catch (e) {}
+    }
     var data = {
       id: jobId, ts: Date.now(), nama: nama, deskripsi: deskripsi, link: link,
       driveLink: driveLink, jenis: jenis, platforms: selectedPlatforms(),
@@ -927,8 +945,19 @@ var STATUS_DATA = {
         request: request, harapanVideo: harapanVideo, linkContoh: linkContoh,
         modeEdit: modeEdit, promptManual: promptManual,
         ringkasan: lastSummary, files: metas
-      }, 0);
+      }, 0).catch(function (e) {
+        // Respons finish bisa putus/lock timeout padahal job sudah tercatat:
+        // verifikasi lewat status job sebelum menyatakan gagal.
+        return fetch(CONFIG.endpointUrl + "?job=" + encodeURIComponent(jobId),
+          { method: "GET", mode: "cors", credentials: "omit" })
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            if (j && j.ok && j.job) return { ok: true, terverifikasi: true };
+            throw e;
+          }, function () { throw e; });
+      });
     }).then(function (j) {
+      try { localStorage.removeItem("larispost-pending-submit"); } catch (e) {}
       // Sukses HANYA setelah server mengonfirmasi ok:true.
       if (j.folderUrl) data.driveLink = j.folderUrl;
       var items = loadItems();
@@ -1102,11 +1131,17 @@ var STATUS_DATA = {
     if (previewCache[key]) return Promise.resolve(previewCache[key]);
     if (previewLoading[key]) return previewLoading[key];
     var parts = [], mime = "application/octet-stream";
-    function ambil(part) {
+    function ambil(part, coba) {
+      coba = coba || 0;
       var url = CONFIG.endpointUrl + "?job=" + encodeURIComponent(jobId) +
         "&previewFile=" + encodeURIComponent(index) + "&part=" + part;
       return fetch(url, { method: "GET", mode: "cors", credentials: "omit" })
         .then(function (r) { return r.json(); })
+        .catch(function (e) {
+          if (coba >= 4) throw e;
+          return new Promise(function (res) { setTimeout(res, 2000 * (coba + 1)); })
+            .then(function () { return ambil(part, coba + 1); });
+        })
         .then(function (j) {
           if (!j || !j.ok) throw new Error((j && j.error) || "preview gagal dimuat");
           mime = j.mime || mime;
@@ -1194,7 +1229,8 @@ var STATUS_DATA = {
     }).map(function (p) {
       var steps = CONNECT_STEPS[p].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
       if (CONNECT_SESI[p]) {
-        var c = (it.connect && it.connect.platform === p) ? it.connect : null;
+        var c = (it.connects && it.connects[p]) ? it.connects[p]
+          : ((it.connect && it.connect.platform === p) ? it.connect : null);
         var statusLabel = c ? (CONNECT_STATUS_LABEL[c.status] || "Menunggu login")
           : "Belum connect";
         var statusTeks = c ? (CONNECT_STATUS_TEKS[c.status] || "")
@@ -1247,9 +1283,11 @@ var STATUS_DATA = {
         { method: "GET", mode: "cors", credentials: "omit" })
         .then(function (r) { return r.json(); })
         .then(function (j) {
-          var c = j && j.ok && j.job && j.job.connect;
-          if (c && c.platform === platform && c.status)
-            return { ok: true, connect: c };
+          var c = j && j.ok && j.job &&
+            ((j.job.connects && j.job.connects[platform]) ||
+             (j.job.connect && j.job.connect.platform === platform ? j.job.connect : null));
+          if (c && c.status)
+            return { ok: true, connect: c, connects: j.job.connects || null };
           throw new Error("belum tercatat");
         });
     }
@@ -1269,8 +1307,12 @@ var STATUS_DATA = {
       .then(function (j) {
         var arr = loadItems();
         arr.forEach(function (it) {
-          if (String(it.id) === String(jobId)) it.connect = j.connect ||
-            { platform: platform, status: "Connect diminta" };
+          if (String(it.id) === String(jobId)) {
+            it.connect = j.connect ||
+              { platform: platform, status: "Connect diminta" };
+            it.connects = j.connects || it.connects || {};
+            it.connects[platform] = it.connect;
+          }
         });
         saveItems(arr);
         renderStatus();
@@ -1487,7 +1529,7 @@ var STATUS_DATA = {
     var out = [];
     loadItems().forEach(function (it) {
       var row = {
-        id: it.id, preview: it.preview || [], approved: !!it.approved, connect: it.connect || null,
+        id: it.id, preview: it.preview || [], approved: !!it.approved, connect: it.connect || null, connects: it.connects || null,
         nama: it.nama, status: normStatus(it.status),
         link: it.linkHasil || it.linkPublish || "",
         kendala: it.status === "Ada Kendala" ? catatanClient(it.catatanStatus) : "",
@@ -1591,12 +1633,14 @@ var STATUS_DATA = {
               JSON.stringify(it.preview || []) !== JSON.stringify(job.preview || []) ||
               !!it.approved !== !!job.approved ||
               JSON.stringify(it.connect || null) !== JSON.stringify(job.connect || null) ||
+              JSON.stringify(it.connects || null) !== JSON.stringify(job.connects || null) ||
               (it.catatanStatus || "") !== catatanClient(job.catatan)) berubah = true;
           it.status = st;
           it.linkHasil = job.linkHasil || "";
           it.preview = job.preview || [];
           if (job.approved) it.approved = true;
           it.connect = job.connect || null;
+          it.connects = job.connects || null;
           it.catatanStatus = catatanClient(job.catatan);
           it.updateTerakhir = job.updateTerakhir || "";
         });
