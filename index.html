@@ -1148,7 +1148,8 @@ var STATUS_DATA = {
   var CONNECT_STEPS = {
     "TikTok": ["Klik tombol di bawah, login sendiri di halaman resmi TikTok (password & OTP hanya kamu yang pegang, jangan berikan ke siapa pun).",
       "Setelah login, kabari tim LarisPost — sesi loginmu dipakai untuk publish konten yang sudah kamu approve, termasuk menempel keranjang kuning produk tokomu.",
-      "Catatan jujur: TikTok tidak menyediakan delegasi resmi untuk akun biasa, jadi langkah login sekali ini memang wajib dari kamu. Setelah itu kamu tidak perlu login lagi untuk tiap postingan."],
+      "Catatan jujur: TikTok tidak menyediakan delegasi resmi untuk akun biasa, jadi langkah login sekali ini memang wajib dari kamu. Setelah itu kamu tidak perlu login lagi untuk tiap postingan.",
+      "Kalau sesi TikTok terputus atau kamu ter-logout: kembali ke dashboard ini, klik tombol Connect / Reconnect TikTok di bawah, lalu login manual sendiri lagi di halaman resmi TikTok dan kabari tim LarisPost supaya kami cek sesinya tersambung lagi sebelum publish berikutnya. Password & OTP tetap hanya kamu yang pegang, tidak pernah ke kami."],
     "Instagram": ["Pastikan akun Instagram kamu akun Profesional/Bisnis dan terhubung ke Halaman Facebook tokomu.",
       "Klik tombol di bawah untuk membuka Meta Business Suite, login sendiri di halaman resmi Meta.",
       "Di Business Suite, tambahkan tim LarisPost sebagai partner/orang dengan izin konten (email tim kami berikan) — tanpa menyerahkan password. Akses ini bisa kamu cabut kapan saja."],
@@ -1157,7 +1158,8 @@ var STATUS_DATA = {
       "Tanpa password, dan akses bisa kamu cabut kapan saja dari pengaturan Business Suite."],
     "Threads": ["Threads terhubung ke akun Instagram kamu, jadi pastikan Instagram tokomu sudah aktif.",
       "Klik tombol di bawah, login sendiri sekali di halaman resmi Threads memakai akun Instagram kamu (password & OTP jangan berikan ke siapa pun).",
-      "Setelah login, kabari tim LarisPost — publish berikutnya kami jalankan untukmu."],
+      "Setelah login, kabari tim LarisPost — publish berikutnya kami jalankan untukmu.",
+      "Kalau sesi Threads terputus atau kamu ter-logout: kembali ke dashboard ini, klik tombol Connect / Reconnect Threads di bawah, lalu login manual sendiri lagi di halaman resmi Threads dan kabari tim LarisPost supaya kami cek sesinya tersambung lagi sebelum publish berikutnya. Password & OTP tetap hanya kamu yang pegang, tidak pernah ke kami."],
     "YouTube": ["Klik tombol di bawah untuk membuka YouTube Studio, login sendiri di halaman resmi Google.",
       "Di YouTube Studio: Setelan > Izin > Undang, masukkan email tim LarisPost (kami berikan) sebagai Editor/Manager.",
       "Tanpa password, dan undangan ini bisa kamu cabut kapan saja dari menu yang sama."],
@@ -1172,9 +1174,12 @@ var STATUS_DATA = {
       ? it.platforms : Object.keys(CONNECT_STEPS).filter(function (p) { return p !== "YouTube"; });
     var cards = plats.filter(function (p) { return links[p] && CONNECT_STEPS[p]; }).map(function (p) {
       var steps = CONNECT_STEPS[p].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
+      var btnLabel = (p === "TikTok" || p === "Threads")
+        ? "Connect / Reconnect " + p + " \u2197"
+        : "Buka halaman resmi " + p + " \u2197";
       return '<div class="connect-plat"><b>' + esc(p) + "</b><ol>" + steps + "</ol>" +
         '<a class="btn gold" href="' + esc(links[p]) +
-        '" target="_blank" rel="noopener">Buka halaman resmi ' + esc(p) + " \u2197</a></div>";
+        '" target="_blank" rel="noopener">' + esc(btnLabel) + "</a></div>";
     }).join("");
     if (!cards) return "";
     return '<div class="connectbox"><b>Terakhir: sambungkan akun untuk publish</b>' +
@@ -1184,7 +1189,10 @@ var STATUS_DATA = {
       "platformnya, atau kamu memberi akses resmi yang bisa dicabut kapan saja. " +
       "Kami jujur: platform memang mewajibkan langkah sekali ini dari pemilik akun, " +
       "tidak ada cara resmi publish ke akunmu tanpa itu. Setelah tersambung, " +
-      "publish berikutnya kami yang jalankan, kamu terima beres.</p>" + cards + "</div>";
+      "publish berikutnya kami yang jalankan, kamu terima beres. Khusus TikTok & " +
+      "Threads: kalau sesinya terputus, kamu bisa login manual sendiri lagi kapan " +
+      "saja lewat tombol Connect / Reconnect di kartunya — tetap di halaman resmi " +
+      "platform, password & OTP tidak pernah ke kami.</p>" + cards + "</div>";
   }
   function renderStatus() {
     if (typeof renderLatest === 'function' && document.getElementById('latestList')) renderLatest();
