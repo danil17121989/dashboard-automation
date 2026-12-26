@@ -498,12 +498,14 @@ var CONFIG = {
   // Kosong = mode lama (ringkasan dikirim manual via WhatsApp/email).
   endpointUrl: "https://script.google.com/macros/s/AKfycbxo9T9aPkf1_WzEtEt3_p8WtZbqRlLJZndIZ3H82EiM0ZXAAsOnqLXE7Bh4lO-H50adCg/exec",
   // Link connect akun publish. HANYA tampil setelah client klik
-  // Tidak, Sudah Pas. Ganti URL di sini kalau alur connect berubah.
+  // Tidak, Sudah Pas. TikTok & Threads TIDAK pakai link login di sini:
+  // tombolnya mengirim request connect ke backend, tim menyiapkan sesi
+  // browser, client login sendiri lewat link sesi aman dari tim, sesi
+  // tinggal di browser tim. Login di browser client sendiri tidak
+  // menyambungkan sesi publish ke tim.
   connectLinks: {
-    "TikTok": "https://www.tiktok.com/login",
     "Instagram": "https://www.instagram.com/accounts/login/",
     "Facebook": "https://business.facebook.com/",
-    "Threads": "https://www.threads.net/login",
     "YouTube": "https://studio.youtube.com/",
     "YouTube Shorts": "https://studio.youtube.com/"
   }
@@ -1145,11 +1147,12 @@ var STATUS_DATA = {
   /* ---------- connect akun: hanya setelah client approve ---------- */
   // Alur: preview draft -> Sudah Pas -> baru langkah connect akun publish
   // tampil. Sebelum approve, bagian ini tidak dirender sama sekali.
+  var CONNECT_SESI = { "TikTok": true, "Threads": true };
   var CONNECT_STEPS = {
-    "TikTok": ["Klik tombol di bawah, login sendiri di halaman resmi TikTok (password & OTP hanya kamu yang pegang, jangan berikan ke siapa pun).",
-      "Setelah login, kabari tim LarisPost — sesi loginmu dipakai untuk publish konten yang sudah kamu approve, termasuk menempel keranjang kuning produk tokomu.",
-      "Catatan jujur: TikTok tidak menyediakan delegasi resmi untuk akun biasa, jadi langkah login sekali ini memang wajib dari kamu. Setelah itu kamu tidak perlu login lagi untuk tiap postingan.",
-      "Kalau sesi TikTok terputus atau kamu ter-logout: kembali ke dashboard ini, klik tombol Connect / Reconnect TikTok di bawah, lalu login manual sendiri lagi di halaman resmi TikTok dan kabari tim LarisPost supaya kami cek sesinya tersambung lagi sebelum publish berikutnya. Password & OTP tetap hanya kamu yang pegang, tidak pernah ke kami."],
+    "TikTok": ["Klik tombol Connect / Reconnect TikTok di bawah. Tombol ini mengirim permintaan connect ke tim LarisPost — bukan membuka login di HP/browser kamu, dan tidak meminta password.",
+      "Tim menyiapkan sesi browser khusus untuk akunmu, lalu mengirim link sesi aman ke kamu. Buka link itu dan login sendiri di halaman resmi TikTok. Password & OTP hanya kamu yang ketik di halaman resmi itu, tidak pernah masuk dashboard dan tidak pernah ke tim.",
+      "Setelah kamu login, sesi itu tinggal di browser tim. Dari situ publish konten yang sudah kamu approve kami jalankan otomatis, termasuk menempel keranjang kuning produk tokomu, dan sesinya kami jaga tetap hidup.",
+      "Catatan jujur: TikTok tidak menyediakan delegasi resmi untuk akun biasa dan sesi bisa terputus dari sisi platform. Kalau itu terjadi, kembali ke dashboard ini dan klik Connect / Reconnect TikTok lagi — tim menyiapkan sesi baru dan mengirim link sesi aman lagi untuk kamu login sendiri."],
     "Instagram": ["Pastikan akun Instagram kamu akun Profesional/Bisnis dan terhubung ke Halaman Facebook tokomu.",
       "Klik tombol di bawah untuk membuka Meta Business Suite, login sendiri di halaman resmi Meta.",
       "Di Business Suite, tambahkan tim LarisPost sebagai partner/orang dengan izin konten (email tim kami berikan) — tanpa menyerahkan password. Akses ini bisa kamu cabut kapan saja."],
@@ -1157,9 +1160,9 @@ var STATUS_DATA = {
       "Di Business Suite, beri tim LarisPost akses ke Halaman Facebook tokomu sebagai partner/orang dengan izin konten (email tim kami berikan).",
       "Tanpa password, dan akses bisa kamu cabut kapan saja dari pengaturan Business Suite."],
     "Threads": ["Threads terhubung ke akun Instagram kamu, jadi pastikan Instagram tokomu sudah aktif.",
-      "Klik tombol di bawah, login sendiri sekali di halaman resmi Threads memakai akun Instagram kamu (password & OTP jangan berikan ke siapa pun).",
-      "Setelah login, kabari tim LarisPost — publish berikutnya kami jalankan untukmu.",
-      "Kalau sesi Threads terputus atau kamu ter-logout: kembali ke dashboard ini, klik tombol Connect / Reconnect Threads di bawah, lalu login manual sendiri lagi di halaman resmi Threads dan kabari tim LarisPost supaya kami cek sesinya tersambung lagi sebelum publish berikutnya. Password & OTP tetap hanya kamu yang pegang, tidak pernah ke kami."],
+      "Klik tombol Connect / Reconnect Threads di bawah. Tombol ini mengirim permintaan connect ke tim LarisPost — bukan membuka login di HP/browser kamu, dan tidak meminta password.",
+      "Tim menyiapkan sesi browser khusus untuk akunmu, lalu mengirim link sesi aman ke kamu. Buka link itu dan login sendiri di halaman resmi Threads memakai akun Instagram kamu. Password & OTP hanya kamu yang ketik di halaman resmi itu, tidak pernah masuk dashboard dan tidak pernah ke tim.",
+      "Setelah kamu login, sesi itu tinggal di browser tim dan publish berikutnya kami jalankan otomatis, sesinya kami jaga tetap hidup. Kalau sesi terputus dari sisi platform, klik Connect / Reconnect Threads lagi di dashboard ini — tim menyiapkan sesi baru dan mengirim link sesi aman lagi."],
     "YouTube": ["Klik tombol di bawah untuk membuka YouTube Studio, login sendiri di halaman resmi Google.",
       "Di YouTube Studio: Setelan > Izin > Undang, masukkan email tim LarisPost (kami berikan) sebagai Editor/Manager.",
       "Tanpa password, dan undangan ini bisa kamu cabut kapan saja dari menu yang sama."],
@@ -1167,33 +1170,90 @@ var STATUS_DATA = {
       "Di YouTube Studio: Setelan > Izin > Undang, masukkan email tim LarisPost (kami berikan) sebagai Editor/Manager.",
       "Tanpa password, dan undangan ini bisa kamu cabut kapan saja dari menu yang sama."]
   };
+  var CONNECT_STATUS_LABEL = {
+    "Connect diminta": "Menunggu login",
+    "Sesi disiapkan": "Menunggu login",
+    "Menunggu login client": "Menunggu login",
+    "Terconnect": "Terconnect",
+    "Sesi terputus": "Sesi putus, perlu reconnect"
+  };
+  var CONNECT_STATUS_TEKS = {
+    "Connect diminta": "Permintaan connect sudah masuk ke tim. Tim sedang menyiapkan sesi browser untuk akunmu, link sesi aman akan dikirim ke kamu — tunggu link itu, jangan login lewat tempat lain.",
+    "Sesi disiapkan": "Sesi browser untuk akunmu sudah disiapkan tim. Link sesi aman sedang dikirim ke kamu, buka link itu lalu login sendiri di halaman resmi platform.",
+    "Menunggu login client": "Link sesi aman sudah dikirim. Buka link itu dan login sendiri di halaman resmi platform supaya sesinya tersambung ke tim.",
+    "Terconnect": "Akunmu sudah tersambung. Publish berikutnya kami jalankan otomatis dari sesi tim. Kalau nanti sesi terputus, klik Reconnect di bawah.",
+    "Sesi terputus": "Sesi akunmu terputus dari sisi platform. Klik Reconnect di bawah, tim menyiapkan sesi baru dan mengirim link sesi aman lagi."
+  };
   function connectHtml(it) {
     if (!it || !it.approved) return "";
     var links = CONFIG.connectLinks || {};
     var plats = (it.platforms && it.platforms.length)
       ? it.platforms : Object.keys(CONNECT_STEPS).filter(function (p) { return p !== "YouTube"; });
-    var cards = plats.filter(function (p) { return links[p] && CONNECT_STEPS[p]; }).map(function (p) {
+    var cards = plats.filter(function (p) {
+      return CONNECT_STEPS[p] && (CONNECT_SESI[p] || links[p]);
+    }).map(function (p) {
       var steps = CONNECT_STEPS[p].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
-      var btnLabel = (p === "TikTok" || p === "Threads")
-        ? "Connect / Reconnect " + p + " \u2197"
-        : "Buka halaman resmi " + p + " \u2197";
+      if (CONNECT_SESI[p]) {
+        var c = (it.connect && it.connect.platform === p) ? it.connect : null;
+        var statusLabel = c ? (CONNECT_STATUS_LABEL[c.status] || "Menunggu login")
+          : "Belum connect";
+        var statusTeks = c ? (CONNECT_STATUS_TEKS[c.status] || "")
+          : "Akun " + p + " kamu belum tersambung ke tim. Klik tombol di bawah untuk meminta connect.";
+        var statusHtml = '<p class="req"><b>Status connect ' + esc(p) + ": " +
+          esc(statusLabel) + "</b>" +
+          (statusTeks ? "<br>" + esc(statusTeks) : "") + "</p>";
+        var label = (c && c.status === "Terconnect")
+          ? "Reconnect " + p
+          : (c ? "Minta Ulang Connect " + p : "Connect / Reconnect " + p);
+        return '<div class="connect-plat"><b>' + esc(p) + "</b><ol>" + steps + "</ol>" +
+          statusHtml +
+          '<button type="button" class="btn gold actConnectRequest" data-platform="' +
+          esc(p) + '" data-job="' + esc(it.id || "") + '">' + esc(label) + "</button></div>";
+      }
       return '<div class="connect-plat"><b>' + esc(p) + "</b><ol>" + steps + "</ol>" +
         '<a class="btn gold" href="' + esc(links[p]) +
-        '" target="_blank" rel="noopener">' + esc(btnLabel) + "</a></div>";
+        '" target="_blank" rel="noopener">Buka halaman resmi ' + esc(p) + " \u2197</a></div>";
     }).join("");
     if (!cards) return "";
     return '<div class="connectbox"><b>Terakhir: sambungkan akun untuk publish</b>' +
       "<p>Hasilnya sudah pas. Supaya kontennya bisa tayang di akunmu, sambungkan " +
       "platform tujuan di bawah. Kamu <b>tidak pernah</b> perlu memberikan password " +
-      "atau kode OTP ke kami — login hanya kamu lakukan sendiri di halaman resmi " +
-      "platformnya, atau kamu memberi akses resmi yang bisa dicabut kapan saja. " +
-      "Kami jujur: platform memang mewajibkan langkah sekali ini dari pemilik akun, " +
-      "tidak ada cara resmi publish ke akunmu tanpa itu. Setelah tersambung, " +
-      "publish berikutnya kami yang jalankan, kamu terima beres. Khusus TikTok & " +
-      "Threads: kalau sesinya terputus, kamu bisa login manual sendiri lagi kapan " +
-      "saja lewat tombol Connect / Reconnect di kartunya — tetap di halaman resmi " +
-      "platform, password & OTP tidak pernah ke kami.</p>" + cards + "</div>";
+      "atau kode OTP ke kami, dan dashboard ini tidak pernah meminta password. " +
+      "Untuk Instagram, Facebook, dan YouTube kamu memberi akses resmi yang bisa " +
+      "dicabut kapan saja. Untuk TikTok & Threads, tombol Connect mengirim " +
+      "permintaan ke tim: tim menyiapkan sesi browser, kamu login sendiri lewat " +
+      "link sesi aman yang tim kirim, lalu sesi itu tinggal di browser tim untuk " +
+      "publish otomatis. Login di HP/browser kamu sendiri tidak menyambungkan " +
+      "sesi publish ke tim, jadi ikuti link sesi dari tim ya. Setelah tersambung, " +
+      "publish berikutnya kami yang jalankan, kamu terima beres.</p>" + cards + "</div>";
   }
+  // Klik Connect/Reconnect TikTok/Threads: kirim request ke backend.
+  // Tidak membuka halaman login, tidak meminta password/OTP.
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest(".actConnectRequest") : null;
+    if (!btn || btn.disabled) return;
+    var platform = btn.getAttribute("data-platform");
+    var jobId = btn.getAttribute("data-job");
+    if (!platform || !jobId) return;
+    btn.disabled = true;
+    var labelAwal = btn.textContent;
+    btn.textContent = "Mengirim permintaan...";
+    postRetry({ action: "connect-request", jobId: jobId, platform: platform }, 0)
+      .then(function (j) {
+        var arr = loadItems();
+        arr.forEach(function (it) {
+          if (String(it.id) === String(jobId)) it.connect = j.connect ||
+            { platform: platform, status: "Connect diminta" };
+        });
+        saveItems(arr);
+        renderStatus();
+        toast("Permintaan connect " + platform + " masuk. Tim menyiapkan sesi, link sesi aman dikirim ke kamu.");
+      }).catch(function () {
+        btn.disabled = false;
+        btn.textContent = labelAwal;
+        toast("Permintaan connect belum terkirim, cek koneksi lalu klik lagi ya.");
+      });
+  });
   function renderStatus() {
     if (typeof renderLatest === 'function' && document.getElementById('latestList')) renderLatest();
     var items = loadItems();
@@ -1400,7 +1460,7 @@ var STATUS_DATA = {
     var out = [];
     loadItems().forEach(function (it) {
       var row = {
-        id: it.id, preview: it.preview || [], approved: !!it.approved,
+        id: it.id, preview: it.preview || [], approved: !!it.approved, connect: it.connect || null,
         nama: it.nama, status: normStatus(it.status),
         link: it.linkHasil || it.linkPublish || "",
         kendala: it.status === "Ada Kendala" ? catatanClient(it.catatanStatus) : "",
@@ -1503,11 +1563,13 @@ var STATUS_DATA = {
           if (it.status !== st || (it.linkHasil || "") !== (job.linkHasil || "") ||
               JSON.stringify(it.preview || []) !== JSON.stringify(job.preview || []) ||
               !!it.approved !== !!job.approved ||
+              JSON.stringify(it.connect || null) !== JSON.stringify(job.connect || null) ||
               (it.catatanStatus || "") !== catatanClient(job.catatan)) berubah = true;
           it.status = st;
           it.linkHasil = job.linkHasil || "";
           it.preview = job.preview || [];
           if (job.approved) it.approved = true;
+          it.connect = job.connect || null;
           it.catatanStatus = catatanClient(job.catatan);
           it.updateTerakhir = job.updateTerakhir || "";
         });
