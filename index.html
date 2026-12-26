@@ -503,8 +503,15 @@ var CONFIG = {
   // browser, client login sendiri lewat link sesi aman dari tim, sesi
   // tinggal di browser tim. Login di browser client sendiri tidak
   // menyambungkan sesi publish ke tim.
+  // Email tim untuk undangan delegasi Instagram/Facebook/YouTube.
+  // BELUM DIPILIH pemilik: kosong = dashboard menampilkan placeholder
+  // jelas, client diminta menunggu email dari tim (jangan karang email).
+  emailTim: "",
   connectLinks: {
-    "Instagram": "https://www.instagram.com/accounts/login/",
+    // Instagram/Facebook delegasi resmi lewat Meta Business Suite,
+    // BUKAN login Instagram biasa (login di browser client tidak
+    // menyambungkan apa pun ke tim).
+    "Instagram": "https://business.facebook.com/",
     "Facebook": "https://business.facebook.com/",
     "YouTube": "https://studio.youtube.com/",
     "YouTube Shorts": "https://studio.youtube.com/"
@@ -806,7 +813,7 @@ var STATUS_DATA = {
   function postRetry(obj, coba) {
     return postJson(obj).catch(function (e) {
       // Error validasi/limit tidak akan berubah dengan retry.
-      if (/limit habis|tidak valid|wajib|kosong|harus|terlalu besar|kebanyakan|belum sampai|tidak ditemukan/i.test(e.message || "") &&
+      if (/limit habis|tidak valid|wajib|kosong|harus|terlalu besar|kebanyakan|tidak ditemukan/i.test(e.message || "") &&
           !/lock timeout/i.test(e.message || "")) throw e;
       if (coba >= 5) throw e;
       var jeda = [1500, 3000, 6000, 10000, 15000][coba] || 15000;
@@ -910,8 +917,11 @@ var STATUS_DATA = {
 
     var totalBytes = totalBahan() || 1, terkirim = 0;
     var metas = bahan.map(function (b) {
+      // Backend live membatasi 40 potongan/file: file >40MB dipotong lebih
+      // besar (maks ~1,25MB untuk 50MB) supaya tetap <=40 potongan.
+      var cs = Math.max(CHUNK, Math.ceil(b.file.size / 40));
       return { name: b.file.name, mime: b.file.type, size: b.file.size,
-               chunks: Math.max(1, Math.ceil(b.file.size / CHUNK)) };
+               chunkSize: cs, chunks: Math.max(1, Math.ceil(b.file.size / cs)) };
     });
 
     // Kirim file per potongan, berurutan, dengan progress nyata.
@@ -920,7 +930,7 @@ var STATUS_DATA = {
       for (var ci = 0; ci < metas[fi].chunks; ci++) {
         (function (b, fi, ci) {
           rantai = rantai.then(function () {
-            var slice = b.file.slice(ci * CHUNK, Math.min(b.file.size, (ci + 1) * CHUNK));
+            var slice = b.file.slice(ci * metas[fi].chunkSize, Math.min(b.file.size, (ci + 1) * metas[fi].chunkSize));
             return blobBase64(slice).then(function (b64) {
               return postRetry({
                 action: "chunk", jobId: jobId, clientId: clientId, nama: nama, fileIndex: fi,
@@ -999,7 +1009,8 @@ var STATUS_DATA = {
       $("prog").classList.remove("show");
       $("doneTitle").textContent = "Kiriman belum sampai.";
       $("doneText").textContent =
-        "Uploadnya terputus di tengah jalan. Cek koneksimu lalu klik Proses Produk lagi \u2014 file-mu masih utuh di form.";
+        "Uploadnya terputus di tengah jalan. Cek koneksimu lalu klik Proses Produk lagi \u2014 file-mu masih utuh di form." +
+        (e && e.message ? " (Detail: " + e.message + ")" : "");
       copyText(lastSummary);
       toast("Belum sampai, klik Proses lagi ya.");
     }).then(function () {
@@ -1183,27 +1194,38 @@ var STATUS_DATA = {
   // Alur: preview draft -> Sudah Pas -> baru langkah connect akun publish
   // tampil. Sebelum approve, bagian ini tidak dirender sama sekali.
   var CONNECT_SESI = { "TikTok": true, "Threads": true };
+  // Delegasi resmi: client mengundang email tim, tanpa password, akses
+  // menetap sampai dicabut client. Status tercatat di backend sama
+  // seperti TikTok/Threads (connect-request setelah approve).
+  var CONNECT_DELEGASI = { "Instagram": true, "Facebook": true,
+    "YouTube": true, "YouTube Shorts": true };
+  var EMAIL_TIM = CONFIG.emailTim ||
+    "[EMAIL TIM BELUM DIPILIH — tim akan memberitahu emailnya; jangan undang email lain dulu]";
   var CONNECT_STEPS = {
     "TikTok": ["Klik tombol Connect / Reconnect TikTok di bawah. Tombol ini mengirim permintaan connect ke tim LarisPost — bukan membuka login di HP/browser kamu, dan tidak meminta password.",
       "Tim menyiapkan sesi browser khusus untuk akunmu, lalu mengirim link sesi aman ke kamu. Buka link itu dan login sendiri di halaman resmi TikTok. Password & OTP hanya kamu yang ketik di halaman resmi itu, tidak pernah masuk dashboard dan tidak pernah ke tim.",
       "Setelah kamu login, sesi itu tinggal di browser tim. Dari situ konten yang sudah kamu approve kami terbitkan dalam batch posting harian pukul 19.00 WIB, termasuk menempel keranjang kuning produk tokomu. Admin login sekali sehari menjelang batch itu, jadi kamu tidak perlu login berulang.",
-      "Catatan jujur: TikTok tidak menyediakan delegasi resmi untuk akun biasa dan sesi bisa terputus dari sisi platform. Kalau itu terjadi, kembali ke dashboard ini dan klik Connect / Reconnect TikTok lagi — tim menyiapkan sesi baru dan mengirim link sesi aman lagi untuk kamu login sendiri."],
-    "Instagram": ["Pastikan akun Instagram kamu akun Profesional/Bisnis dan terhubung ke Halaman Facebook tokomu.",
-      "Klik tombol di bawah untuk membuka Meta Business Suite, login sendiri di halaman resmi Meta.",
-      "Di Business Suite, tambahkan tim LarisPost sebagai partner/orang dengan izin konten (email tim kami berikan) — tanpa menyerahkan password. Akses ini bisa kamu cabut kapan saja."],
-    "Facebook": ["Klik tombol di bawah untuk membuka Meta Business Suite, login sendiri di halaman resmi Meta.",
-      "Di Business Suite, beri tim LarisPost akses ke Halaman Facebook tokomu sebagai partner/orang dengan izin konten (email tim kami berikan).",
-      "Tanpa password, dan akses bisa kamu cabut kapan saja dari pengaturan Business Suite."],
+      "Catatan jujur: TikTok tidak menyediakan delegasi resmi untuk akun biasa dan sesi bisa terputus dari sisi platform. Kalau itu terjadi, kembali ke dashboard ini dan klik Connect / Reconnect TikTok lagi — tim menyiapkan sesi baru dan tombol login sesi aman muncul lagi otomatis di dashboard ini."],
+    "Instagram": ["Pastikan akun Instagram kamu akun Profesional (Creator/Business), bukan akun pribadi: di aplikasi Instagram buka Setelan > Jenis dan alat akun > Beralih ke akun profesional.",
+      "Akun Instagram itu harus masuk business portfolio kamu di Meta. Klik tombol \u201cBuka Meta Business Suite\u201d di bawah, login sendiri di halaman resmi Meta (business.facebook.com), lalu buka Business settings (Pengaturan bisnis) > Business assets (Aset bisnis) > Instagram accounts > Add, dan tambahkan akun Instagram tokomu bila belum ada.",
+      "Masih di Business settings, buka People (Orang) > Invite people (Undang orang), masukkan email tim: " + EMAIL_TIM + " — email itu harus cocok dengan akun Facebook tim supaya undangan bisa diterima.",
+      "Beri akses sebagian (partial access) saja, tugas Content (Konten) untuk akun Instagram tokomu. Jangan beri full control, dan jangan pernah menyerahkan password/OTP — delegasi resmi ini tidak membutuhkannya.",
+      "Kirim undangannya, lalu klik tombol \u201cSaya Sudah Undang / Minta Connect Instagram\u201d di bawah supaya statusnya tercatat dan tim tahu harus menerima undanganmu. Akses menetap sampai kamu cabut sendiri dari Business settings > People, tanpa login harian. Catatan: fitur Meta kadang baru aktif penuh beberapa hari setelah undangan diterima, dan Meta kadang meminta verifikasi keamanan (checkpoint) di akunmu."],
+    "Facebook": ["Klik tombol \u201cBuka Meta Business Suite\u201d di bawah, login sendiri di halaman resmi Meta (business.facebook.com) dengan akun yang punya full control atas Halaman Facebook tokomu.",
+      "Pastikan Halaman itu masuk business portfolio kamu: Business settings (Pengaturan bisnis) > Business assets (Aset bisnis) > Pages (Halaman) > Add bila belum ada.",
+      "Buka Business settings > People (Orang) > Invite people (Undang orang), masukkan email tim: " + EMAIL_TIM + " — email itu harus cocok dengan akun Facebook tim supaya undangan bisa diterima.",
+      "Beri akses sebagian (partial access) saja, tugas Content (Konten) untuk Halaman tokomu. Jangan beri full control, dan jangan pernah menyerahkan password/OTP.",
+      "Kirim undangannya, lalu klik tombol \u201cSaya Sudah Undang / Minta Connect Facebook\u201d di bawah supaya statusnya tercatat dan tim tahu harus menerima undanganmu. Akses menetap sampai kamu cabut sendiri dari Business settings > People, tanpa login harian."],
     "Threads": ["Threads terhubung ke akun Instagram kamu, jadi pastikan Instagram tokomu sudah aktif.",
       "Klik tombol Connect / Reconnect Threads di bawah. Tombol ini mengirim permintaan connect ke tim LarisPost — bukan membuka login di HP/browser kamu, dan tidak meminta password.",
       "Tim menyiapkan sesi browser khusus untuk akunmu, lalu mengirim link sesi aman ke kamu. Buka link itu dan login sendiri di halaman resmi Threads memakai akun Instagram kamu. Password & OTP hanya kamu yang ketik di halaman resmi itu, tidak pernah masuk dashboard dan tidak pernah ke tim.",
-      "Setelah kamu login, sesi itu tinggal di browser tim dan konten yang sudah approve kami terbitkan dalam batch posting harian pukul 19.00 WIB. Admin login sekali sehari menjelang batch itu. Kalau sesi terputus dari sisi platform, klik Connect / Reconnect Threads lagi di dashboard ini — tim menyiapkan sesi baru dan mengirim link sesi aman lagi."],
+      "Setelah kamu login, sesi itu tinggal di browser tim dan konten yang sudah approve kami terbitkan dalam batch posting harian pukul 19.00 WIB. Admin login sekali sehari menjelang batch itu. Kalau sesi terputus dari sisi platform, klik Connect / Reconnect Threads lagi di dashboard ini — tim menyiapkan sesi baru dan tombol login sesi aman muncul lagi otomatis di dashboard ini."],
     "YouTube": ["Klik tombol di bawah untuk membuka YouTube Studio, login sendiri di halaman resmi Google.",
-      "Di YouTube Studio: Setelan > Izin > Undang, masukkan email tim LarisPost (kami berikan) sebagai Editor/Manager.",
-      "Tanpa password, dan undangan ini bisa kamu cabut kapan saja dari menu yang sama."],
+      "Di YouTube Studio buka Settings (Setelan) > Permissions (Izin) > Invite (Undang), masukkan email tim: " + EMAIL_TIM + ", pilih peran Editor (bisa upload + publish; tidak bisa menghapus video yang sudah publish atau mengatur izin orang lain). Manager hanya bila kamu memang mau akses lebih luas.",
+      "Kirim undangannya, lalu klik tombol minta connect di bawah supaya statusnya tercatat dan tim tahu harus menerima undanganmu. Undangan kedaluwarsa dalam 30 hari bila belum diterima. Tanpa password Google kamu, akses menetap sampai kamu cabut dari menu Permissions yang sama. Channel Brand Account lama harus migrasi ke channel permissions dulu bila menu Invite tidak muncul."],
     "YouTube Shorts": ["Klik tombol di bawah untuk membuka YouTube Studio, login sendiri di halaman resmi Google.",
-      "Di YouTube Studio: Setelan > Izin > Undang, masukkan email tim LarisPost (kami berikan) sebagai Editor/Manager.",
-      "Tanpa password, dan undangan ini bisa kamu cabut kapan saja dari menu yang sama."]
+      "Di YouTube Studio buka Settings (Setelan) > Permissions (Izin) > Invite (Undang), masukkan email tim: " + EMAIL_TIM + ", pilih peran Editor (bisa upload + publish; tidak bisa menghapus video yang sudah publish atau mengatur izin orang lain). Manager hanya bila kamu memang mau akses lebih luas.",
+      "Kirim undangannya, lalu klik tombol minta connect di bawah supaya statusnya tercatat dan tim tahu harus menerima undanganmu. Undangan kedaluwarsa dalam 30 hari bila belum diterima. Tanpa password Google kamu, akses menetap sampai kamu cabut dari menu Permissions yang sama. Channel Brand Account lama harus migrasi ke channel permissions dulu bila menu Invite tidak muncul."]
   };
   var CONNECT_STATUS_LABEL = {
     "Connect diminta": "Menunggu login",
@@ -1213,11 +1235,11 @@ var STATUS_DATA = {
     "Sesi terputus": "Sesi putus, perlu reconnect"
   };
   var CONNECT_STATUS_TEKS = {
-    "Connect diminta": "Permintaan connect sudah masuk ke tim. Link sesi aman TIDAK muncul di dashboard ini — tim menyiapkan sesi browser khusus lalu mengirim link-nya ke kamu lewat chat. Tunggu link dari tim, jangan klik ulang dan jangan login lewat tempat lain.",
-    "Sesi disiapkan": "Sesi browser untuk akunmu sudah disiapkan tim. Link sesi aman sedang dikirim ke kamu, buka link itu lalu login sendiri di halaman resmi platform.",
-    "Menunggu login client": "Link sesi aman sudah dikirim. Buka link itu dan login sendiri di halaman resmi platform supaya sesinya tersambung ke tim.",
+    "Connect diminta": "Permintaan connect sudah masuk ke tim. Tim sedang menyiapkan sesi browser khusus untuk akunmu — tombol login sesi aman akan muncul otomatis di sini, halaman ini memperbarui sendiri. Tunggu tombolnya muncul, jangan klik ulang dan jangan login lewat tempat lain.",
+    "Sesi disiapkan": "Sesi browser untuk akunmu sudah disiapkan tim. Klik tombol login sesi aman di bawah lalu login sendiri di halaman resmi platform.",
+    "Menunggu login client": "Sesi amanmu siap. Klik tombol login di bawah dan login sendiri di halaman resmi platform supaya sesinya tersambung ke tim.",
     "Terconnect": "Akunmu sudah tersambung. Konten yang sudah approve tayang dalam batch posting harian pukul 19.00 WIB dari sesi tim. Kalau nanti sesi terputus, klik Reconnect di bawah.",
-    "Sesi terputus": "Sesi akunmu terputus dari sisi platform. Klik Reconnect di bawah, tim menyiapkan sesi baru dan mengirim link sesi aman lagi."
+    "Sesi terputus": "Sesi akunmu terputus dari sisi platform. Klik Reconnect di bawah, tim menyiapkan sesi baru dan tombol login sesi aman muncul lagi otomatis di dashboard ini."
   };
   function connectHtml(it) {
     if (!it || !it.approved) return "";
@@ -1241,14 +1263,43 @@ var STATUS_DATA = {
         var label = (c && c.status === "Terconnect")
           ? "Reconnect " + p
           : (c ? "Minta Ulang Connect " + p : "Connect / Reconnect " + p);
+        var sesiBtn = (c && c.linkSesi && /^https:\/\//.test(c.linkSesi) &&
+            c.status !== "Terconnect")
+          ? '<a class="btn gold" href="' + esc(c.linkSesi) +
+            '" target="_blank" rel="noopener">Login ' + esc(p) +
+            " di sesi aman \u2197</a>"
+          : "";
         return '<div class="connect-plat"><b>' + esc(p) + "</b><ol>" + steps + "</ol>" +
-          statusHtml +
+          statusHtml + sesiBtn +
           '<button type="button" class="btn gold actConnectRequest" data-platform="' +
           esc(p) + '" data-job="' + esc(it.id || "") + '">' + esc(label) + "</button></div>";
       }
+      // Delegasi resmi (IG/FB/YouTube): tombol halaman resmi + status
+      // tercatat backend. Klik minta connect sesudah undangan dikirim
+      // supaya tim menerima undangan dan status jadi Terconnect.
+      var cd = (it.connects && it.connects[p]) ? it.connects[p]
+        : ((it.connect && it.connect.platform === p) ? it.connect : null);
+      var dLabel = !cd ? "Belum connect"
+        : (cd.status === "Terconnect" ? "Terconnect"
+        : (cd.status === "Sesi terputus" ? "Akses terputus, undang lagi"
+        : "Menunggu undangan diterima tim"));
+      var dTeks = !cd ? "Ikuti langkah di atas, kirim undangan ke email tim, lalu klik tombol minta connect supaya statusmu tercatat."
+        : (cd.status === "Terconnect"
+          ? "Delegasi resmi aktif. Konten yang sudah approve tayang dalam batch harian pukul 19.00 WIB, tanpa login harian. Akses bisa kamu cabut kapan saja."
+          : "Permintaan connect sudah tercatat. Tim menerima undanganmu lalu status berubah jadi Terconnect di sini (halaman memperbarui sendiri). Belum kirim undangan? Kirim dulu lewat langkah di atas.");
+      var resmiLabel = (p === "Instagram" || p === "Facebook")
+        ? "Buka Meta Business Suite" : "Buka YouTube Studio";
+      var mintaLabel = (cd && cd.status === "Terconnect")
+        ? "Minta Connect Ulang " + p
+        : "Saya Sudah Undang / Minta Connect " + p;
       return '<div class="connect-plat"><b>' + esc(p) + "</b><ol>" + steps + "</ol>" +
+        '<p class="req"><b>Status connect ' + esc(p) + ": " + esc(dLabel) +
+        "</b><br>" + esc(dTeks) + "</p>" +
         '<a class="btn gold" href="' + esc(links[p]) +
-        '" target="_blank" rel="noopener">Buka halaman resmi ' + esc(p) + " \u2197</a></div>";
+        '" target="_blank" rel="noopener">' + esc(resmiLabel) + " \u2197</a> " +
+        '<button type="button" class="btn gold actConnectRequest" data-platform="' +
+        esc(p) + '" data-job="' + esc(it.id || "") + '">' + esc(mintaLabel) +
+        "</button></div>";
     }).join("");
     if (!cards) return "";
     return '<div class="connectbox"><b>Terakhir: sambungkan akun untuk publish</b>' +
@@ -1258,12 +1309,14 @@ var STATUS_DATA = {
       "Untuk Instagram, Facebook, dan YouTube kamu memberi akses resmi yang bisa " +
       "dicabut kapan saja. Untuk TikTok & Threads, tombol Connect mengirim " +
       "permintaan ke tim: tim menyiapkan sesi browser, kamu login sendiri lewat " +
-      "link sesi aman yang tim kirim, lalu sesi itu tinggal di browser tim untuk " +
+      "tombol sesi aman yang muncul otomatis di dashboard ini, lalu sesi itu tinggal di browser tim untuk " +
       "publish otomatis. Login di HP/browser kamu sendiri tidak menyambungkan " +
-      "sesi publish ke tim, jadi ikuti link sesi dari tim ya. Setelah tersambung, " +
+      "sesi publish ke tim, jadi ikuti tombol sesi aman di dashboard ini ya. Setelah tersambung, " +
       "konten yang sudah approve kami terbitkan dalam batch posting harian pukul 19.00 WIB — admin login sekali sehari, kamu terima beres.</p>" + cards + "</div>";
   }
-  // Klik Connect/Reconnect TikTok/Threads: kirim request ke backend.
+  // Klik Connect semua platform: kirim request ke backend (status
+  // tercatat connect_map). TikTok/Threads = sesi; IG/FB/YouTube =
+  // delegasi resmi, client sudah mengundang email tim.
   // Tidak membuka halaman login, tidak meminta password/OTP.
   document.addEventListener("click", function (e) {
     var btn = e.target.closest ? e.target.closest(".actConnectRequest") : null;
@@ -1316,7 +1369,9 @@ var STATUS_DATA = {
         });
         saveItems(arr);
         renderStatus();
-        toast("Permintaan connect " + platform + " masuk. Tim menyiapkan sesi, link sesi aman dikirim ke kamu.");
+        toast(CONNECT_DELEGASI[platform]
+          ? "Permintaan connect " + platform + " tercatat. Tim menerima undanganmu, status jadi Terconnect di sini."
+          : "Permintaan connect " + platform + " masuk. Tim menyiapkan sesi, tombol login akan muncul otomatis di sini.");
       }).catch(function () {
         btn.disabled = false;
         btn.textContent = labelAwal;
