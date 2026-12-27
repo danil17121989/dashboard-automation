@@ -19,7 +19,7 @@ var ROOT_FOLDER = "Antrean Client Automation";
 var HEADERS = ["id","waktu_masuk","nama_produk","deskripsi_detail","link_toko",
   "link_folder_drive","jenis_konten","platform","request_khusus","status","ringkasan",
   "harapan_video","link_hasil","catatan_status","update_terakhir","job_asal",
-  "mode_edit","prompt_manual","preview_files","client_id","link_contoh_style"];
+  "mode_edit","prompt_manual","preview_files","client_id","link_contoh_style","connect_map"];
 var MODE_EDIT_VALID = ["Auto Edit","Manual Edit"];
 var STATUS_VALID = ["Menunggu Diproses","Dalam Produksi","Review","Selesai",
   "Sudah Publish","Ada Kendala"];
@@ -474,7 +474,7 @@ function sajikanPreview_(jobId, idx, part) {
 }
 
 // Dashboard POST ke sini. Body text/plain berisi JSON (menghindari preflight CORS).
-function doPost(e) {
+function parseConnectMap_(values) { var raw = String(values[HEADERS.indexOf("connect_map")] || ""); if (!raw) return {}; try { var o = JSON.parse(raw); return (o && typeof o === "object" && !Array.isArray(o)) ? o : {}; } catch (err) { return {}; } } function terimaConnectRequest_(d) { if (!idValid_(d.jobId)) return json_({ ok: false, error: "id tidak valid" }); var platform = String(d.platform || "").trim(); var allowed = ["TikTok","Instagram","Threads","Facebook","YouTube","YouTube Shorts"]; if (allowed.indexOf(platform) < 0) return json_({ ok: false, error: "platform tidak valid" }); var lock = LockService.getScriptLock(); lock.waitLock(30000); try { var sh = sheet_(); var asal = cariBaris_(sh, d.jobId); if (!asal) return json_({ ok: false, error: "job tidak ditemukan" }); var connects = parseConnectMap_(asal.values); var prev = connects[platform] || {}; var now = new Date(); var entry = { platform: platform, status: "Connect diminta", requestedAt: now.toISOString(), updateTerakhir: now.toISOString() }; if (prev.linkSesi) entry.linkSesi = prev.linkSesi; connects[platform] = entry; sh.getRange(asal.row, HEADERS.indexOf("connect_map") + 1).setValue(JSON.stringify(connects)); sh.getRange(asal.row, HEADERS.indexOf("update_terakhir") + 1).setValue(now); return json_({ ok: true, id: d.jobId, jobId: d.jobId, platform: platform, connect: entry, connects: connects }); } finally { lock.releaseLock(); } } function doPost(e) {
   try {
     var d = JSON.parse(e.postData.contents);
     if (d.action === "chunk") return terimaChunk_(d);
@@ -482,7 +482,7 @@ function doPost(e) {
     if (d.action === "revisi") return terimaRevisi_(d);
     if (d.action === "terima-hasil") return terimaHasil_(d);
     if (d.action === "hasil-chunk") return terimaHasilChunk_(d);
-    if (d.action === "hasil-finish") return terimaHasilFinish_(d);
+    if (d.action === "hasil-finish") return terimaHasilFinish_(d);    if (d.action === "connect-request") return terimaConnectRequest_(d);
     return terimaFinish_(d); // action "finish" atau payload lama
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -533,7 +533,7 @@ function doGet(e) {
           preview: publicPreview_(rowsj[k]),
           approved: String(rowsj[k][HEADERS.indexOf("catatan_status")] || "")
             .indexOf("Hasil diterima") === 0,
-          catatan: catatanClient_(rowsj[k][HEADERS.indexOf("catatan_status")]),
+          catatan: catatanClient_(rowsj[k][HEADERS.indexOf("catatan_status")]), connects: parseConnectMap_(rowsj[k]), connect: (function (m) { var ks = Object.keys(m); return ks.length ? m[ks[ks.length - 1]] : null; })(parseConnectMap_(rowsj[k])),
           updateTerakhir: upd instanceof Date ? upd.toISOString() : (upd || "")
         }});
       }
