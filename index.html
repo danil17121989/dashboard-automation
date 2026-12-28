@@ -576,7 +576,7 @@ var STATUS_DATA = {
   // di browser ini, dikirim ke backend; backend yang menghitung job
   // terkirim (revisi tidak dihitung) dan menolak submit setelah 5.
   var TRIAL_LIMIT = 3;
-  var CLIENT_KEY = "larispostClientId";
+  var CLIENT_KEY = "lp_client_id"; var CLIENT_KEY_LAMA = "larispostClientId";
   var clientId = "";
   try { clientId = localStorage.getItem(CLIENT_KEY) || ""; } catch (e) {}
   if (!/^[\w-]{6,64}$/.test(clientId)) {
@@ -989,7 +989,7 @@ var STATUS_DATA = {
       var items = loadItems();
       items.unshift(data);
       saveItems(items);
-      if (j.trial) trialTerpakaiServer = Number(j.trial.terpakai) || trialTerpakaiServer;
+      if (j.trial) trialTerpakaiServer = Number(j.trial.terpakai);
       renderStatus();
       renderTrial();
       setProg(100, "Selesai, bahanmu sudah kami terima.");
@@ -1073,7 +1073,7 @@ var STATUS_DATA = {
     return sisa;
   }
   function cekTrialServer() {
-    return fetch(CONFIG.endpointUrl + "?client=" + encodeURIComponent(clientId),
+    return fetch(CONFIG.endpointUrl + "?client=" + encodeURIComponent(clientId) + "&v=" + Date.now(),
       { credentials: "omit" })
       .then(function (r) { return r.json(); })
       .then(function (j) {
