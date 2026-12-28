@@ -335,8 +335,8 @@
     <div class="step"><span class="n">03</span><b>Proses, review &amp; live</b><p>Klik Proses, estimasi ±5 menit per produk, lalu pantau status di bawah. Saat draft tampil, lihat preview-nya lalu pilih Sudah Pas atau Mau Revisi. Yang sudah pas masuk antrean batch posting 19.00 WIB.</p></div>
   </section>
 
-  <div class="grid">
-    <!-- ================= FORM ================= -->
+  <section class="card" aria-label="Panduan menghubungkan Instagram" style="margin:0 0 20px"><h2>Hubungkan Instagram lewat Meta Business Suite</h2><p class="sub">Agar tim LarisPost bisa publish ke Instagram bisnismu, undang email manager kami sebagai orang di Meta Business Suite dan tetapkan (assign) akun Instagram bisnismu dengan izin <b>Kelola konten</b>. <b>Tanpa password</b> — jangan pernah kirim password atau kode OTP akunmu ke siapa pun.</p><ol style="margin:0 0 14px;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.7"><li>Pastikan akun Instagram-mu sudah akun <b>Profesional/Bisnis</b> dan terhubung ke Halaman Facebook serta portfolio bisnis di Meta Business Suite.</li><li>Buka <a href="https://business.facebook.com" target="_blank" rel="noopener">business.facebook.com</a>, login dengan akunmu sendiri, lalu pilih portfolio bisnis yang memuat Instagram bisnismu.</li><li>Masuk ke <b>Pengaturan bisnis (Business settings)</b> &gt; <b>Pengguna</b> &gt; <b>Orang (People)</b> &gt; <b>Undang orang (Invite people)</b>.</li><li>Masukkan email manager LarisPost: <b style="color:var(--text)">bogorbabyshop@gmail.com</b> lalu lanjutkan.</li><li>Saat memilih aset/izin, <b>assign akun Instagram bisnis</b> kamu dan beri izin <b>Kelola konten (Manage content)</b> saja — akses sebagian untuk tugas konten, bukan kontrol penuh/admin.</li><li>Kirim undangan. Tim kami akan menerima undangan itu; setelah draft kontenmu kamu approve, klik tombol <b>Saya Sudah Undang</b> di dashboard ini agar status connect tercatat.</li></ol><p class="sub" style="margin:0">Akses ini resmi dari Meta dan bisa kamu cabut kapan saja di Pengaturan bisnis &gt; Orang. Kalau nama menu di akunmu sedikit berbeda, cari menu Orang (People) di Pengaturan bisnis.</p></section>
+    <div class="grid"><!-- ================= FORM ================= -->
     <section class="card" aria-labelledby="formTitle">
       <h2 id="formTitle">Kirim 1 Produk</h2>
       <p class="sub">Isi sekali per produk, bahan foto/videonya upload langsung di form ini. Punya produk lain? Kirim lagi sebagai produk baru setelah yang ini terproses.</p>
@@ -509,9 +509,9 @@ var CONFIG = {
   // tinggal di browser tim. Login di browser client sendiri tidak
   // menyambungkan sesi publish ke tim.
   // Email tim untuk undangan delegasi Instagram/Facebook/YouTube.
-  // BELUM DIPILIH pemilik: kosong = dashboard menampilkan placeholder
-  // jelas, client diminta menunggu email dari tim (jangan karang email).
-  emailTim: "",
+  // Email manager untuk undangan Instagram Business Suite (lihat panduan di halaman).
+  // Client assign IG bisnis dengan izin Kelola konten, tanpa password.
+  emailTim: "bogorbabyshop@gmail.com",
   connectLinks: {
     // Instagram/Facebook delegasi resmi lewat Meta Business Suite,
     // BUKAN login Instagram biasa (login di browser client tidak
