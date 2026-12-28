@@ -306,7 +306,7 @@
         <span>Upload bahan, terima konten siap jualan</span>
       </div>
     </div>
-    <div class="trial" id="trialBadge"><i></i>Trial 5x generate</div>
+    <div class="trial" id="trialBadge"><i></i>Trial 3x edit (boleh Full Generate)</div>
   </header>
 
   <section class="hero">
@@ -371,6 +371,11 @@
         <p class="hint">Maksimal 20 file, tiap file 50MB, total 100MB per produk. Video panjang/berat? Potong dulu bagian terbaiknya, atau paste link folder Drive di bawah.</p>
         <input type="url" id="driveLink" placeholder="Opsional: atau paste link folder Drive bahannya" autocomplete="off" style="margin-top:10px">
 
+        <label class="lbl">Paket</label>
+        <div class="modegrid" id="paket" role="group" aria-label="Pilih paket">
+          <button type="button" class="modecard" data-paket="Edit Only" aria-pressed="true"><b>Edit Only — Rp1.000.000/bulan</b><span>30 konten. Bahan video dari kamu, kami edit rapi siap posting. Trial 3x gratis.</span></button>
+          <button type="button" class="modecard" data-paket="Full Generate" aria-pressed="false"><b>Full Generate — Rp1.500.000/bulan</b><span>30 konten. Dari foto/link produk, kami buat adegan AI + edit siap posting. Trial 3x gratis, boleh pakai ini.</span></button>
+        </div>
         <label class="lbl">Mode edit</label>
         <div class="modegrid" id="modeEdit" role="group" aria-label="Pilih mode edit">
           <button type="button" class="modecard" data-mode="Auto Edit" aria-pressed="true">
@@ -570,7 +575,7 @@ var STATUS_DATA = {
   // Trial: link ini hanya bisa 5x generate per client. ID client persisten
   // di browser ini, dikirim ke backend; backend yang menghitung job
   // terkirim (revisi tidak dihitung) dan menolak submit setelah 5.
-  var TRIAL_LIMIT = 5;
+  var TRIAL_LIMIT = 3;
   var CLIENT_KEY = "larispostClientId";
   var clientId = "";
   try { clientId = localStorage.getItem(CLIENT_KEY) || ""; } catch (e) {}
@@ -647,6 +652,16 @@ var STATUS_DATA = {
       c.setAttribute("aria-pressed", c === card ? "true" : "false");
     });
     toggleModeEdit();
+  });
+  function selectedPaket() {
+    var c = document.querySelector('#paket .modecard[aria-pressed="true"]');
+    return c ? c.dataset.paket : "Edit Only";
+  }
+  $("paket").addEventListener("click", function (e) {
+    var card = e.target.closest(".modecard"); if (!card) return;
+    Array.prototype.forEach.call($("paket").querySelectorAll(".modecard"), function (c) {
+      c.setAttribute("aria-pressed", c === card ? "true" : "false");
+    });
   });
   function selectedModeEdit() {
     var c = document.querySelector('#modeEdit .modecard[aria-pressed="true"]');
@@ -845,6 +860,7 @@ var STATUS_DATA = {
     var request = $("request").value.trim();
     var harapanVideo = $("harapanVideo").value.trim();
     var linkContoh = $("linkContoh").value.trim();
+    var paket = selectedPaket();
     var modeEdit = selectedModeEdit();
     var promptManual = modeEdit === "Manual Edit" ? $("promptManual").value.trim() : "";
 
@@ -855,7 +871,7 @@ var STATUS_DATA = {
     }
     err.classList.remove("show");
     if (renderTrial() <= 0)
-      return fail("Generate limit habis: trial 5x generate sudah terpakai semua, link ini nonaktif untuk generate baru.");
+      return fail("Generate limit habis: trial 3x edit sudah terpakai semua, link ini nonaktif untuk generate baru.");
 
     var jenis = selectedJenis();
     if (!nama) return fail("Isi nama produk dulu ya.");
@@ -897,7 +913,7 @@ var STATUS_DATA = {
       id: jobId, ts: Date.now(), nama: nama, deskripsi: deskripsi, link: link,
       driveLink: driveLink, jenis: jenis, platforms: selectedPlatforms(),
       request: request, harapanVideo: harapanVideo, linkContoh: linkContoh,
-      modeEdit: modeEdit, promptManual: promptManual,
+      paket: paket, trial_mode: paket, modeEdit: modeEdit, promptManual: promptManual,
       status: "Menunggu Diproses", linkHasil: "", catatanStatus: "",
       approved: false, revisi: "",
       fotoNames: bahan.filter(function (b) { return b.file.type.indexOf("image/") === 0; })
@@ -953,7 +969,7 @@ var STATUS_DATA = {
         action: "finish", id: jobId, clientId: clientId, nama: nama, deskripsi: deskripsi, link: link,
         driveLink: driveLink, jenis: data.jenis, platforms: data.platforms,
         request: request, harapanVideo: harapanVideo, linkContoh: linkContoh,
-        modeEdit: modeEdit, promptManual: promptManual,
+        paket: paket, trial_mode: paket, modeEdit: modeEdit, promptManual: promptManual,
         ringkasan: lastSummary, files: metas
       }, 0).catch(function (e) {
         // Respons finish bisa putus/lock timeout padahal job sudah tercatat:
@@ -1042,7 +1058,7 @@ var STATUS_DATA = {
     var habis = $("trialHabis");
     if (sisa <= 0) {
       if (habis) {
-        habis.textContent = "Generate limit habis: trial 5x generate sudah terpakai semua, link ini nonaktif untuk generate baru. Hasil dan revisi job sebelumnya tetap bisa kamu lihat di bawah. Lanjut berlangganan untuk generate lagi ya.";
+        habis.textContent = "Generate limit habis: trial 3x edit sudah terpakai semua, link ini nonaktif untuk generate baru. Hasil dan revisi job sebelumnya tetap bisa kamu lihat di bawah. Lanjut berlangganan untuk generate lagi ya.";
         habis.classList.add("show");
       }
       $("btnKirim").disabled = true;

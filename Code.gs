@@ -13,13 +13,19 @@
 // Ganti TOKEN di bawah dengan kata sandi acak panjang buatan sendiri.
 // Token hanya untuk membaca antrean (doGet), client tidak pernah melihatnya
 // karena dashboard hanya POST. Jangan bagikan URL+token ke client.
-var TOKEN = "GANTI_TOKEN_RAHASIA_PANJANG";
+var TOKEN = "GANTI_DENGAN_TOKEN_RAHASIA_PANJANG";
 var SHEET_NAME = "Antrean";
 var ROOT_FOLDER = "Antrean Client Automation";
 var HEADERS = ["id","waktu_masuk","nama_produk","deskripsi_detail","link_toko",
   "link_folder_drive","jenis_konten","platform","request_khusus","status","ringkasan",
   "harapan_video","link_hasil","catatan_status","update_terakhir","job_asal",
-  "mode_edit","prompt_manual","preview_files","client_id","link_contoh_style","connect_map"];
+  "mode_edit","prompt_manual","preview_files","client_id","link_contoh_style",
+  "connect_platform","connect_status","connect_diminta_pada","connect_update","connect_map",
+  "paket","trial_mode","trial_ke","workflow_status","produksi_dimulai_pada","revisi_ke",
+  "prompt_draft","chatgpt_review","prompt_final","validator_status","qc_status"];
+var CONNECT_PLATFORM_VALID = ["TikTok","Threads"];
+var CONNECT_STATUS_VALID = ["Connect diminta","Sesi disiapkan",
+  "Menunggu login client","Terconnect","Sesi terputus"];
 var MODE_EDIT_VALID = ["Auto Edit","Manual Edit"];
 var STATUS_VALID = ["Menunggu Diproses","Dalam Produksi","Review","Selesai",
   "Sudah Publish","Ada Kendala"];
@@ -33,8 +39,9 @@ var PREVIEW_PART_BYTES = 2 * 1024 * 1024; // per potongan unduh preview
 // Trial: link dashboard hanya bisa 5x generate per client. Yang dihitung
 // job generate (job_asal kosong); revisi TIDAK mengurangi kuota. Setelah
 // 5, submit baru ditolak server (link nonaktif untuk generate baru).
-var TRIAL_LIMIT = 5;
-var PESAN_LIMIT = "Generate limit habis: trial 5x generate sudah terpakai semua, link ini nonaktif untuk generate baru. Hasil dan revisi job sebelumnya tetap bisa dilihat. Lanjut berlangganan untuk generate lagi ya.";
+var TRIAL_LIMIT = 3;
+var PAKET_VALID = ["Edit Only","Full Generate"];
+var PESAN_LIMIT = "Generate limit habis: trial 3x edit sudah terpakai semua, link ini nonaktif untuk generate baru. Hasil dan revisi job sebelumnya tetap bisa dilihat. Lanjut berlangganan untuk generate lagi ya.";
 
 function sheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -97,7 +104,7 @@ function terimaChunk_(d) {
   if (!idValid_(d.clientId)) return json_({ ok: false, error: "client tidak valid" });
   var shChunk = sheet_();
   if (!sudahAda_(shChunk, String(d.jobId)) &&
-      hitungGenerate_(shChunk, String(d.clientId)) >= TRIAL_LIMIT)
+      hitungSemuaJob_(shChunk, String(d.clientId)) >= trialLimitEfektif_(shChunk, String(d.clientId)))
     return json_({ ok: false, error: PESAN_LIMIT, trial: trialInfo_(shChunk, String(d.clientId)) });
   var bytes = Utilities.base64Decode(data);
   var job = jobFolder_(String(d.jobId), d.nama, true);
@@ -142,33 +149,45 @@ function sudahAda_(sh, id) {
 function hitungGenerate_(sh, clientId) {
   if (sh.getLastRow() <= 1) return 0;
   var rows = sh.getDataRange().getValues();
-  var kolClient = HEADERS.indexOf("client_id");
-  var kolAsal = HEADERS.indexOf("job_asal");
+  var kolClient = HEADERS.indexOf("client_id"), kolAsal = HEADERS.indexOf("job_asal");
+  var kolPaket = HEADERS.indexOf("paket"), kolMulai = HEADERS.indexOf("produksi_dimulai_pada");
   var n = 0;
   for (var i = 1; i < rows.length; i++) {
-    if (String(rows[i][kolClient] || "") === String(clientId) &&
-        !String(rows[i][kolAsal] || "")) n++;
+    if (String(rows[i][kolClient] || "") !== String(clientId) || String(rows[i][kolAsal] || "")) continue;
+    if (!String(rows[i][kolPaket] || "") || String(rows[i][kolMulai] || "")) n++;
   }
   return n;
 }
+function hitungSemuaJob_(sh, clientId) {
+  if (sh.getLastRow() <= 1) return 0;
+  var rows = sh.getDataRange().getValues();
+  var kolClient = HEADERS.indexOf("client_id"), kolAsal = HEADERS.indexOf("job_asal"), n = 0;
+  for (var i = 1; i < rows.length; i++)
+    if (String(rows[i][kolClient] || "") === String(clientId) && !String(rows[i][kolAsal] || "")) n++;
+  return n;
+}
+function trialLimitEfektif_(sh, clientId) {
+  // Grandfather: client lama yang sudah memakai >3 tetap boleh sampai 5.
+  return hitungSemuaJob_(sh, clientId) > TRIAL_LIMIT ? 5 : TRIAL_LIMIT;
+}
 function trialInfo_(sh, clientId) {
   var terpakai = hitungGenerate_(sh, clientId);
-  return { limit: TRIAL_LIMIT, terpakai: terpakai,
-           sisa: Math.max(0, TRIAL_LIMIT - terpakai),
-           aktif: terpakai < TRIAL_LIMIT };
+  var limit = trialLimitEfektif_(sh, clientId);
+  return { limit: limit, terpakai: terpakai,
+           sisa: Math.max(0, limit - hitungSemuaJob_(sh, clientId)),
+           aktif: hitungSemuaJob_(sh, clientId) < limit };
 }
 
 // Selesai upload (atau kiriman lama link Drive): tulis baris antrean.
 function terimaFinish_(d) {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  var lock = null;
   try {
     var id = String(d.id || d.jobId || Utilities.getUuid());
     if (!d.nama) return json_({ ok: false, error: "nama kosong" });
     if (!idValid_(d.clientId)) return json_({ ok: false, error: "client tidak valid" });
     var sh = sheet_();
     if (!sudahAda_(sh, id) &&
-        hitungGenerate_(sh, String(d.clientId)) >= TRIAL_LIMIT)
+        hitungSemuaJob_(sh, String(d.clientId)) >= trialLimitEfektif_(sh, String(d.clientId)))
       return json_({ ok: false, error: PESAN_LIMIT, trial: trialInfo_(sh, String(d.clientId)) });
     var folderUrl = String(d.driveLink || "");
     var daftarFile = [];
@@ -206,6 +225,7 @@ function terimaFinish_(d) {
     var ringkasan = String(d.ringkasan || "");
     if (daftarFile.length) ringkasan += "\nBahan terupload: " + daftarFile.join(", ") +
       "\nFolder bahan: " + folderUrl;
+    var paket = PAKET_VALID.indexOf(d.paket) !== -1 ? d.paket : "Edit Only";
     var modeEdit = MODE_EDIT_VALID.indexOf(d.modeEdit) !== -1 ? d.modeEdit : "Auto Edit";
     var promptManual = modeEdit === "Manual Edit"
       ? String(d.promptManual || "").trim().slice(0, 3000) : "";
@@ -220,17 +240,22 @@ function terimaFinish_(d) {
     if (linkContoh &&
         !/^https:\/\/(www\.|m\.|vm\.|vt\.)?(instagram\.com|tiktok\.com)\//i.test(linkContoh))
       return json_({ ok: false, error: "link contoh editing harus Instagram atau TikTok" });
+    lock = LockService.getScriptLock(); lock.waitLock(30000);
+    if (sudahAda_(sh, id)) return json_({ ok: true, id: id, duplikat: true, folderUrl: folderUrl });
+    if (hitungSemuaJob_(sh, String(d.clientId)) >= trialLimitEfektif_(sh, String(d.clientId))) return json_({ ok: false, error: PESAN_LIMIT, trial: trialInfo_(sh, String(d.clientId)) });
     sh.appendRow([id, new Date(), d.nama, d.deskripsi || "", d.link || "",
       folderUrl, jenisKonten, (d.platforms || []).join(", "),
       d.request || "", "Menunggu Diproses", ringkasan,
       String(d.harapanVideo || "").slice(0, 2000), "", "", new Date(), "",
-      modeEdit, promptManual, "", String(d.clientId), linkContoh]);
+      modeEdit, promptManual, "", String(d.clientId), linkContoh,
+      "", "", "", "", "", paket, paket, hitungSemuaJob_(sh, String(d.clientId)) + 1,
+      "Menunggu produksi", "", 0, "", "", "", "", ""]);
     return json_({ ok: true, id: id, folderUrl: folderUrl, files: daftarFile,
                    trial: trialInfo_(sh, String(d.clientId)) });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   } finally {
-    lock.releaseLock();
+    if (lock) lock.releaseLock();
   }
 }
 
@@ -300,7 +325,11 @@ function terimaRevisi_(d) {
         "\nHasil sebelumnya: " + kol("link_hasil"),
       kol("harapan_video"), "", "", new Date(), String(d.jobId),
       kol("mode_edit") || "Auto Edit", kol("prompt_manual"), "",
-      kol("client_id"), kol("link_contoh_style")]);
+      kol("client_id"), kol("link_contoh_style"),
+      kol("connect_platform"), kol("connect_status"),
+      kol("connect_diminta_pada"), kol("connect_update"), kol("connect_map"),
+      kol("paket"), kol("trial_mode"), kol("trial_ke"), "Revisi menunggu prompting",
+      "", jumlahRevisi + 1, "", "", "", "", ""]);
     // Job asal kembali Dalam Produksi supaya status client bergerak lagi.
     sh.getRange(asal.row, HEADERS.indexOf("status") + 1).setValue("Dalam Produksi");
     sh.getRange(asal.row, HEADERS.indexOf("catatan_status") + 1)
@@ -331,6 +360,64 @@ function terimaHasil_(d) {
   }
 }
 
+// ---------- connect TikTok/Threads tanpa password client ----------
+// Tombol dashboard TIDAK membuka login di browser client (sesi itu tidak
+// pindah ke tim). Tombol hanya mengirim request connect ke backend.
+// Tim menyiapkan sesi browser, Danil meneruskan link sesi aman ke client,
+// client login sendiri di sesi itu, lalu sesi tinggal di browser tim
+// untuk publish + keep-alive 5 menit. Password/OTP tidak pernah masuk
+// dashboard, backend, atau tim.
+function connectInfo_(values) {
+  function tgl(v) { return v instanceof Date ? v.toISOString() : (v || ""); }
+  return {
+    platform: values[HEADERS.indexOf("connect_platform")] || "",
+    status: values[HEADERS.indexOf("connect_status")] || "",
+    dimintaPada: tgl(values[HEADERS.indexOf("connect_diminta_pada")]),
+    update: tgl(values[HEADERS.indexOf("connect_update")])
+  };
+}
+function connectMap_(values){var map={};try{map=JSON.parse(values[HEADERS.indexOf("connect_map")]||"{}")||{};}catch(err){map={};}var legacy=connectInfo_(values);if(legacy.platform&&legacy.status&&!map[legacy.platform])map[legacy.platform]=legacy;return map;}
+function simpanConnect_(sh,row,platform,status,diminta){var sekarang=new Date();var values=sh.getRange(row,1,1,HEADERS.length).getValues()[0];var map=connectMap_(values);var lama=map[platform]||{};map[platform]={platform:platform,status:status,dimintaPada:diminta?sekarang.toISOString():(lama.dimintaPada||sekarang.toISOString()),update:sekarang.toISOString()};sh.getRange(row,HEADERS.indexOf("connect_platform")+1).setValue(platform);sh.getRange(row,HEADERS.indexOf("connect_status")+1).setValue(status);if(diminta)sh.getRange(row,HEADERS.indexOf("connect_diminta_pada")+1).setValue(sekarang);sh.getRange(row,HEADERS.indexOf("connect_update")+1).setValue(sekarang);sh.getRange(row,HEADERS.indexOf("connect_map")+1).setValue(JSON.stringify(map));sh.getRange(row,HEADERS.indexOf("update_terakhir")+1).setValue(sekarang);return map;}
+function terimaConnectRequest_(d) {
+  if (!idValid_(d.jobId)) return json_({ ok: false, error: "id tidak valid" });
+  if (CONNECT_PLATFORM_VALID.indexOf(d.platform) === -1)
+    return json_({ ok: false, error: "platform connect tidak valid" });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var sh = sheet_();
+    var asal = cariBaris_(sh, d.jobId);
+    if (!asal) return json_({ ok: false, error: "job tidak ditemukan" });
+    var status = String(asal.values[HEADERS.indexOf("status")] || "");
+    var catatan = String(asal.values[HEADERS.indexOf("catatan_status")] || "");
+    if (catatan.indexOf("Hasil diterima") !== 0 &&
+        status !== "Selesai" && status !== "Sudah Publish")
+      return json_({ ok: false, error: "approve hasil dulu sebelum connect ya" });
+    var mapReq=simpanConnect_(sh,asal.row,d.platform,"Connect diminta",true);return json_({ok:true,id:d.jobId,connect:mapReq[d.platform],connects:mapReq});
+  } finally {
+    lock.releaseLock();
+  }
+}
+// Tim update tahap connect (butuh token): Sesi disiapkan ->
+// Menunggu login client -> Terconnect / Sesi terputus.
+function terimaConnectUpdate_(d) {
+  if (d.token !== TOKEN) return json_({ ok: false, error: "token salah" });
+  if (!idValid_(d.id)) return json_({ ok: false, error: "id tidak valid" });
+  if (CONNECT_STATUS_VALID.indexOf(d.status) === -1)
+    return json_({ ok: false, error: "status connect tidak valid" });
+  if (d.platform && CONNECT_PLATFORM_VALID.indexOf(d.platform) === -1)
+    return json_({ ok: false, error: "platform connect tidak valid" });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var sh = sheet_();
+    var asal = cariBaris_(sh, d.id);
+    if (!asal) return json_({ ok: false, error: "job tidak ditemukan" });
+    var plat=d.platform||asal.values[HEADERS.indexOf("connect_platform")]||"TikTok";var mapUpd=simpanConnect_(sh,asal.row,plat,d.status,false);return json_({ok:true,id:d.id,connect:mapUpd[plat],connects:mapUpd});
+  } finally {
+    lock.releaseLock();
+  }
+}
 
 // ---------- preview draft native di dashboard (tanpa Drive) ----------
 // File hasil disimpan privat di folder job subfolder "_hasil" (TIDAK
@@ -411,8 +498,7 @@ function terimaHasilFinish_(d) {
     return json_({ ok: false, error: "status tidak valid" });
   if (!Array.isArray(d.files) || !d.files.length || d.files.length > MAX_PREVIEW_FILES)
     return json_({ ok: false, error: "file hasil tidak valid" });
-  var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  var lock = null;
   try {
     var sh = sheet_();
     var asal = cariBaris_(sh, d.jobId);
@@ -435,13 +521,13 @@ function terimaHasilFinish_(d) {
     for (var j = 0; j < d.files.length; j++)
       manifest.push(gabungFile_(job, parts, d.files[j], j, hasil));
     parts.setTrashed(true);
+    lock = LockService.getScriptLock(); lock.waitLock(30000);
     sh.getRange(asal.row, HEADERS.indexOf("preview_files") + 1)
       .setValue(JSON.stringify(manifest));
     sh.getRange(asal.row, HEADERS.indexOf("link_hasil") + 1).setValue("");
     sh.getRange(asal.row, HEADERS.indexOf("status") + 1).setValue(status);
-    if (d.catatan !== undefined)
       sh.getRange(asal.row, HEADERS.indexOf("catatan_status") + 1)
-        .setValue(String(d.catatan || "").slice(0, 1000));
+        .setValue(d.catatan !== undefined ? String(d.catatan || '').slice(0, 1000) : '');
     sh.getRange(asal.row, HEADERS.indexOf("update_terakhir") + 1).setValue(new Date());
     return json_({ ok: true, id: d.jobId, status: status,
                    preview: manifest.map(function (p, k) {
@@ -450,7 +536,7 @@ function terimaHasilFinish_(d) {
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   } finally {
-    lock.releaseLock();
+    if (lock) lock.releaseLock();
   }
 }
 
@@ -474,15 +560,50 @@ function sajikanPreview_(jobId, idx, part) {
 }
 
 // Dashboard POST ke sini. Body text/plain berisi JSON (menghindari preflight CORS).
-function parseConnectMap_(values) { var raw = String(values[HEADERS.indexOf("connect_map")] || ""); if (!raw) return {}; try { var o = JSON.parse(raw); return (o && typeof o === "object" && !Array.isArray(o)) ? o : {}; } catch (err) { return {}; } } function terimaConnectRequest_(d) { if (!idValid_(d.jobId)) return json_({ ok: false, error: "id tidak valid" }); var platform = String(d.platform || "").trim(); var allowed = ["TikTok","Instagram","Threads","Facebook","YouTube","YouTube Shorts"]; if (allowed.indexOf(platform) < 0) return json_({ ok: false, error: "platform tidak valid" }); var lock = LockService.getScriptLock(); lock.waitLock(30000); try { var sh = sheet_(); var asal = cariBaris_(sh, d.jobId); if (!asal) return json_({ ok: false, error: "job tidak ditemukan" }); var connects = parseConnectMap_(asal.values); var prev = connects[platform] || {}; var now = new Date(); var entry = { platform: platform, status: "Connect diminta", requestedAt: now.toISOString(), updateTerakhir: now.toISOString() }; if (prev.linkSesi) entry.linkSesi = prev.linkSesi; connects[platform] = entry; sh.getRange(asal.row, HEADERS.indexOf("connect_map") + 1).setValue(JSON.stringify(connects)); sh.getRange(asal.row, HEADERS.indexOf("update_terakhir") + 1).setValue(now); return json_({ ok: true, id: d.jobId, jobId: d.jobId, platform: platform, connect: entry, connects: connects }); } finally { lock.releaseLock(); } } function doPost(e) {
+function terimaJobStartProduction_(d) {
+  if (d.token !== TOKEN) return json_({ ok: false, error: "token salah" });
+  if (!idValid_(d.id)) return json_({ ok: false, error: "id tidak valid" });
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var sh = sheet_(), asal = cariBaris_(sh, d.id);
+    if (!asal) return json_({ ok: false, error: "job tidak ditemukan" });
+    if (!String(asal.values[HEADERS.indexOf("produksi_dimulai_pada")] || ""))
+      sh.getRange(asal.row, HEADERS.indexOf("produksi_dimulai_pada") + 1).setValue(new Date());
+    sh.getRange(asal.row, HEADERS.indexOf("workflow_status") + 1).setValue("Dalam produksi");
+    sh.getRange(asal.row, HEADERS.indexOf("status") + 1).setValue("Dalam Produksi");
+    sh.getRange(asal.row, HEADERS.indexOf("update_terakhir") + 1).setValue(new Date());
+    return json_({ ok: true, id: d.id, trial: trialInfo_(sh, String(asal.values[HEADERS.indexOf("client_id")] || "")) });
+  } finally { lock.releaseLock(); }
+}
+function terimaWorkflowUpdate_(d) {
+  if (d.token !== TOKEN) return json_({ ok: false, error: "token salah" });
+  if (!idValid_(d.id)) return json_({ ok: false, error: "id tidak valid" });
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var sh = sheet_(), asal = cariBaris_(sh, d.id);
+    if (!asal) return json_({ ok: false, error: "job tidak ditemukan" });
+    var map = { workflowStatus: "workflow_status", promptDraft: "prompt_draft",
+      chatgptReview: "chatgpt_review", promptFinal: "prompt_final",
+      validatorStatus: "validator_status", qcStatus: "qc_status" };
+    for (var k in map) if (d[k] !== undefined)
+      sh.getRange(asal.row, HEADERS.indexOf(map[k]) + 1).setValue(String(d[k] || "").slice(0, 8000));
+    sh.getRange(asal.row, HEADERS.indexOf("update_terakhir") + 1).setValue(new Date());
+    return json_({ ok: true, id: d.id });
+  } finally { lock.releaseLock(); }
+}
+function doPost(e) {
   try {
     var d = JSON.parse(e.postData.contents);
     if (d.action === "chunk") return terimaChunk_(d);
+    if (d.action === "job-start-production") return terimaJobStartProduction_(d);
+    if (d.action === "workflow-update") return terimaWorkflowUpdate_(d);
     if (d.action === "status-update") return terimaStatusUpdate_(d);
     if (d.action === "revisi") return terimaRevisi_(d);
     if (d.action === "terima-hasil") return terimaHasil_(d);
+    if (d.action === "connect-request") return terimaConnectRequest_(d);
+    if (d.action === "connect-update") return terimaConnectUpdate_(d);
     if (d.action === "hasil-chunk") return terimaHasilChunk_(d);
-    if (d.action === "hasil-finish") return terimaHasilFinish_(d);    if (d.action === "connect-request") return terimaConnectRequest_(d);
+    if (d.action === "hasil-finish") return terimaHasilFinish_(d);
     return terimaFinish_(d); // action "finish" atau payload lama
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -533,7 +654,9 @@ function doGet(e) {
           preview: publicPreview_(rowsj[k]),
           approved: String(rowsj[k][HEADERS.indexOf("catatan_status")] || "")
             .indexOf("Hasil diterima") === 0,
-          catatan: catatanClient_(rowsj[k][HEADERS.indexOf("catatan_status")]), connects: parseConnectMap_(rowsj[k]), connect: (function (m) { var ks = Object.keys(m); return ks.length ? m[ks[ks.length - 1]] : null; })(parseConnectMap_(rowsj[k])),
+          connect: connectInfo_(rowsj[k]),
+          connects: connectMap_(rowsj[k]),
+          catatan: catatanClient_(rowsj[k][HEADERS.indexOf("catatan_status")]),
           updateTerakhir: upd instanceof Date ? upd.toISOString() : (upd || "")
         }});
       }
