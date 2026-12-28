@@ -39,7 +39,7 @@ var PREVIEW_PART_BYTES = 2 * 1024 * 1024; // per potongan unduh preview
 // Trial: link dashboard hanya bisa 5x generate per client. Yang dihitung
 // job generate (job_asal kosong); revisi TIDAK mengurangi kuota. Setelah
 // 5, submit baru ditolak server (link nonaktif untuk generate baru).
-var TRIAL_LIMIT = 3;
+var TRIAL_LIMIT = 3; var TRIAL_RESET_PADA = "2026-12-28T20:06:53+07:00";
 var PAKET_VALID = ["Edit Only","Full Generate"];
 var PESAN_LIMIT = "Generate limit habis: trial 3x edit sudah terpakai semua, link ini nonaktif untuk generate baru. Hasil dan revisi job sebelumnya tetap bisa dilihat. Lanjut berlangganan untuk generate lagi ya.";
 
@@ -154,7 +154,7 @@ function hitungGenerate_(sh, clientId) {
   var n = 0;
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][kolClient] || "") !== String(clientId) || String(rows[i][kolAsal] || "")) continue;
-    if (!String(rows[i][kolPaket] || "") || String(rows[i][kolMulai] || "")) n++;
+    if ((!String(rows[i][kolPaket] || "") || String(rows[i][kolMulai] || "")) && new Date(rows[i][HEADERS.indexOf("waktu_masuk")]) >= new Date(TRIAL_RESET_PADA)) n++;
   }
   return n;
 }
@@ -163,7 +163,7 @@ function hitungSemuaJob_(sh, clientId) {
   var rows = sh.getDataRange().getValues();
   var kolClient = HEADERS.indexOf("client_id"), kolAsal = HEADERS.indexOf("job_asal"), n = 0;
   for (var i = 1; i < rows.length; i++)
-    if (String(rows[i][kolClient] || "") === String(clientId) && !String(rows[i][kolAsal] || "")) n++;
+    if (String(rows[i][kolClient] || "") === String(clientId) && !String(rows[i][kolAsal] || "") && new Date(rows[i][HEADERS.indexOf("waktu_masuk")]) >= new Date(TRIAL_RESET_PADA)) n++;
   return n;
 }
 function trialLimitEfektif_(sh, clientId) {
