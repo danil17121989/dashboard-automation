@@ -418,7 +418,7 @@
           </button>
         </div>
 
-        <div id="harapanVideoBox" style="display:none">
+        <label class="lbl">Pilihan edit & estimasi proses <span class="opt">(wajib pilih satu)</span></label><div class="modegrid" id="pilihanEdit" role="group" aria-label="Pilihan edit dan estimasi proses"><button type="button" class="modecard" data-pilihan="Edit Foto" data-estimasi="5 menit" aria-pressed="false"><b>📸 Edit Foto — estimasi 5 menit</b><span>Hasil foto siap posting, proses ±5 menit.</span></button><button type="button" class="modecard" data-pilihan="Video 30 detik" data-estimasi="10–15 menit" aria-pressed="false"><b>🎬 Video 30 detik — proses 10–15 menit</b><span>Video pendek 30 detik, estimasi proses 10–15 menit.</span></button><button type="button" class="modecard" data-pilihan="Video 60 detik" data-estimasi="20–30 menit" aria-pressed="false"><b>🎬 Video 60 detik — proses 20–30 menit</b><span>Video 60 detik, estimasi proses 20–30 menit.</span></button></div><p class="hint">Pilihan ini ikut tersimpan di antrean produksi. Estimasi dihitung sejak bahan diterima dan dapat berubah mengikuti antrean.</p><div id="harapanVideoBox" style="display:none">
           <label class="lbl" for="harapanVideo">Harapan videonya seperti apa?</label>
           <textarea id="harapanVideo" placeholder="Contoh: orang membuka kemasan, mengambil produknya, lalu menunjukkan tekstur/isi produk dari dekat ke kamera."></textarea>
           <p class="hint">Produkmu wajib murni dari foto yang kamu upload: video hanya menggerakkan foto aslimu, produk tidak digambar ulang dan tidak diubah bentuk, warna, atau logonya.</p>
@@ -447,7 +447,7 @@
 
         <div class="done" id="done">
           <b id="doneTitle">Mengirim ke antrean…</b>
-          <p id="doneText">Produkmu sudah masuk antrean kami dan langsung kami proses. Estimasi ±5 menit per produk. Pantau statusnya di halaman ini.</p>
+          <p id="doneText">Produkmu sudah masuk antrean kami dan langsung kami proses sesuai pilihan editmu: Edit Foto estimasi 5 menit, Video 30 detik proses 10–15 menit, Video 60 detik proses 20–30 menit per produk. Pantau statusnya di halaman ini.</p>
           <pre id="summary"></pre>
           <div class="rowbtns">
             <button type="button" class="btn" id="doneCopy">Salin Ringkasan</button>
@@ -475,7 +475,7 @@
       <div class="fmt"><b>Video AI</b><p>Foto produk aslimu dianimasikan jadi video pendek, hasilnya video saja. Produk tetap murni dari fotomu, tidak digambar ulang pakai AI.</p></div>
       <div class="fmt"><b>Video AI + Foto Produk</b><p>Seperti Video AI, plus foto produk hasil edit. Kamu dapat dua hasil: video dan foto.</p></div>
     </div>
-    <p class="note">Catatan format: TikTok satu postingan hanya video saja atau foto carousel saja — foto dan video tidak digabung dalam satu postingan. Instagram &amp; Threads bisa campur foto + video dalam carousel. YouTube Shorts khusus video. Semua bahan satu produk cukup upload sekaligus di form ini, nanti kami pilah sesuai platformnya.</p>
+    <p class="note"><strong>Pilihan edit & estimasi proses:</strong> Edit Foto estimasi 5 menit · Video 30 detik proses 10–15 menit · Video 60 detik proses 20–30 menit. Estimasi dihitung sejak bahan diterima dan dapat berubah mengikuti antrean.</p><p class="note">Catatan format: TikTok satu postingan hanya video saja atau foto carousel saja — foto dan video tidak digabung dalam satu postingan. Instagram &amp; Threads bisa campur foto + video dalam carousel. YouTube Shorts khusus video. Semua bahan satu produk cukup upload sekaligus di form ini, nanti kami pilah sesuai platformnya.</p>
     <p class="note"><strong style="color:var(--gold)">Trial 3x edit gratis, boleh Full Generate:</strong> link trial ini bisa dipakai 3x edit gratis (3 produk), boleh Edit Only atau Full Generate. Revisi hasil tidak mengurangi kuota. Setelah 3x generate, link nonaktif dan generate tidak bisa dilanjutkan sebelum berlangganan. Kamu tidak pernah perlu menyerahkan password atau kode OTP ke kami. Setelah hasil kamu approve, kamu cukup login sendiri sekali di halaman resmi platform tujuan (atau memberi akses resmi seperti undangan pengelola) supaya konten bisa kami publish-kan untukmu. <span style="opacity:.55;font-size:11px">v20261228-2032</span></p>
   </section>
 
@@ -678,7 +678,7 @@ var STATUS_DATA = {
       (selectedModeEdit() === "Auto Edit" &&
        (j === "Video AI" || j === "Video AI + Foto Produk")) ? "" : "none";
   }
-  function selectedJenis() {
+  $("pilihanEdit").addEventListener("click", function (e) { var card = e.target.closest ? e.target.closest(".modecard") : null; if (!card) return; Array.prototype.forEach.call($("pilihanEdit").querySelectorAll(".modecard"), function (c) { c.setAttribute("aria-pressed", c === card ? "true" : "false"); }); }); function selectedPilihanEdit() { var c = document.querySelector('#pilihanEdit .modecard[aria-pressed="true"]'); return c ? { pilihan: c.getAttribute("data-pilihan"), estimasi: c.getAttribute("data-estimasi") } : null; } function selectedJenis() {
     var c = document.querySelector('#jenis .modecard[aria-pressed="true"]');
     return c ? c.getAttribute("data-jenis") : "";
   }
@@ -788,7 +788,7 @@ var STATUS_DATA = {
     if (data.driveLink) lines.push("Link folder Drive: " + data.driveLink);
     lines.push("Mode edit: " + (data.modeEdit || "Auto Edit"));
     if (data.promptManual) lines.push("Prompt manual: " + data.promptManual);
-    lines.push("Jenis konten: " + (data.jenis || "-"));
+    lines.push("Jenis konten: " + (data.jenis || "-")); lines.push("Pilihan edit: " + (data.pilihanEdit || "-") + " (estimasi proses " + (data.estimasiProses || "-") + ")");
     lines.push("Publish ke: " + (data.platforms.length ? data.platforms.join(", ") : "-"));
     if (data.harapanVideo) lines.push("Harapan video: " + data.harapanVideo);
     if (data.linkContoh) lines.push("Link contoh editing: " + data.linkContoh);
@@ -873,9 +873,9 @@ var STATUS_DATA = {
     if (renderTrial() <= 0)
       return fail("Generate limit habis: trial 3x edit sudah terpakai semua, link ini nonaktif untuk generate baru.");
 
-    var jenis = selectedJenis();
+    var jenis = selectedJenis(); var pilihanEdit = selectedPilihanEdit();
     if (!nama) return fail("Isi nama produk dulu ya.");
-    if (!jenis) return fail("Pilih dulu jenis kontennya ya: Foto, Carousel, Video, Video AI, atau Video AI + Foto Produk.");
+    if (!pilihanEdit) return fail("Pilih dulu pilihan editnya ya: Edit Foto (estimasi 5 menit), Video 30 detik (proses 10–15 menit), atau Video 60 detik (proses 20–30 menit)."); if (!jenis) return fail("Pilih dulu jenis kontennya ya: Foto, Carousel, Video, Video AI, atau Video AI + Foto Produk.");
     if (modeEdit === "Auto Edit" &&
         (jenis === "Video AI" || jenis === "Video AI + Foto Produk") && !harapanVideo)
       return fail("Isi dulu harapan videonya ya, biar hasil Video AI-nya sesuai yang kamu mau.");
@@ -896,7 +896,7 @@ var STATUS_DATA = {
 
     // Klik Proses lagi setelah gagal memakai jobId yang sama untuk kiriman
     // yang sama: upload/finish idempoten di server, trial tidak kepotong dua kali.
-    var sidik = nama + "|" + jenis + "|" + bahan.map(function (b) {
+    var sidik = nama + "|" + jenis + "|" + pilihanEdit.pilihan + "|" + pilihanEdit.estimasi + "|" + bahan.map(function (b) {
       return b.file.name + ":" + b.file.size;
     }).join(",");
     var jobId = "";
@@ -911,7 +911,7 @@ var STATUS_DATA = {
     }
     var data = {
       id: jobId, ts: Date.now(), nama: nama, deskripsi: deskripsi, link: link,
-      driveLink: driveLink, jenis: jenis, platforms: selectedPlatforms(),
+      driveLink: driveLink, jenis: jenis, pilihanEdit: pilihanEdit.pilihan, estimasiProses: pilihanEdit.estimasi, platforms: selectedPlatforms(),
       request: request, harapanVideo: harapanVideo, linkContoh: linkContoh,
       paket: paket, trial_mode: paket, modeEdit: modeEdit, promptManual: promptManual,
       status: "Menunggu Diproses", linkHasil: "", catatanStatus: "",
@@ -967,7 +967,7 @@ var STATUS_DATA = {
       if (bahan.length) setProg(99, "Bahan terkirim, mendaftarkan produk ke antrean\u2026");
       return postRetry({
         action: "finish", id: jobId, clientId: clientId, nama: nama, deskripsi: deskripsi, link: link,
-        driveLink: driveLink, jenis: data.jenis, platforms: data.platforms,
+        driveLink: driveLink, jenis: data.jenis, pilihanEdit: data.pilihanEdit, pilihan_edit: data.pilihanEdit, estimasiProses: data.estimasiProses, estimasi_proses: data.estimasiProses, platforms: data.platforms,
         request: request, harapanVideo: harapanVideo, linkContoh: linkContoh,
         paket: paket, trial_mode: paket, modeEdit: modeEdit, promptManual: promptManual,
         ringkasan: lastSummary, files: metas
@@ -995,11 +995,11 @@ var STATUS_DATA = {
       setProg(100, "Selesai, bahanmu sudah kami terima.");
       $("doneTitle").textContent = "Produkmu masuk antrean produksi.";
       $("doneText").textContent =
-        "Server kami sudah mengonfirmasi bahanmu terupload dan masuk antrean, langsung kami proses. Estimasi ±5 menit per produk. Pantau statusnya di halaman ini.";
+        "Server kami sudah mengonfirmasi bahanmu terupload dan masuk antrean, langsung kami proses. Pilihan editmu: " + data.pilihanEdit + ", estimasi proses " + data.estimasiProses + " per produk. Pantau statusnya di halaman ini.";
       toast("Masuk antrean. Terima kasih!");
       $("nama").value = ""; $("deskripsi").value = ""; $("link").value = "";
       $("driveLink").value = ""; $("request").value = "";
-      $("harapanVideo").value = ""; $("promptManual").value = ""; $("linkContoh").value = "";
+      $("harapanVideo").value = ""; Array.prototype.forEach.call($("pilihanEdit").querySelectorAll(".modecard"), function (c) { c.setAttribute("aria-pressed", "false"); }); $("promptManual").value = ""; $("linkContoh").value = "";
       Array.prototype.forEach.call($("modeEdit").querySelectorAll(".modecard"), function (c) {
         c.setAttribute("aria-pressed", c.getAttribute("data-mode") === "Auto Edit" ? "true" : "false");
       });
@@ -1408,7 +1408,7 @@ var STATUS_DATA = {
     box.innerHTML = '<div class="items">' + items.map(function (it) {
       var facts = [];
       if (it.modeEdit) facts.push(it.modeEdit);
-      if (it.jenis) facts.push(it.jenis);
+      if (it.jenis) facts.push(it.jenis); if (it.pilihanEdit) facts.push(it.pilihanEdit + " · estimasi " + (it.estimasiProses || "-"));
       if (it.fotoNames) facts.push(it.fotoNames.length + " foto");
       if (it.videoNames) facts.push(it.videoNames.length + " video");
       facts = facts.concat(it.platforms || []);
@@ -1570,8 +1570,8 @@ var STATUS_DATA = {
 
   /* ---------- status terbaru (data tim + data lokal) ---------- */
   var LATEST_DESC = {
-    "Menunggu Diproses": "Bahanmu sudah kami terima dan masuk antrean. Estimasi proses ±5 menit per produk. Belum perlu melakukan apa pun.",
-    "Dalam Produksi": "Sedang kami edit jadi konten siap publish, estimasi ±5 menit per produk. Tunggu update berikutnya di sini.",
+    "Menunggu Diproses": "Bahanmu sudah kami terima dan masuk antrean. Estimasi proses sesuai pilihan editmu: Edit Foto 5 menit, Video 30 detik 10–15 menit, Video 60 detik 20–30 menit per produk. Belum perlu melakukan apa pun.",
+    "Dalam Produksi": "Sedang kami edit jadi konten siap publish sesuai pilihan editmu: Edit Foto estimasi 5 menit, Video 30 detik proses 10–15 menit, Video 60 detik proses 20–30 menit per produk. Tunggu update berikutnya di sini.",
     "Review": "Draft hasilnya siap kamu lihat di preview bawah. Pilih Sudah Pas kalau cocok, atau Mau Revisi kalau ada yang mau diubah.",
     "Selesai": "Kontenmu sudah jadi. Lihat hasilnya di preview bawah.",
     "Sudah Publish": "Kontenmu sudah tayang. Tekan tombol di bawah untuk melihat postingannya.",
@@ -1607,7 +1607,7 @@ var STATUS_DATA = {
         aksiClient: "", updateTerakhir: it.updateTerakhir || "",
         foto: it.fotoNames ? it.fotoNames.length : null,
         video: it.videoNames ? it.videoNames.length : null,
-        platforms: it.platforms || [], ts: it.ts
+        platforms: it.platforms || [], pilihanEdit: it.pilihanEdit || "", estimasiProses: it.estimasiProses || "", ts: it.ts
       };
       byName[nameKey(it.nama)] = row;
       out.push(row);
@@ -1654,7 +1654,7 @@ var STATUS_DATA = {
       var facts = [];
       if (r.foto !== null && r.foto !== undefined) facts.push(r.foto + " foto");
       if (r.video !== null && r.video !== undefined) facts.push(r.video + " video");
-      facts = facts.concat(r.platforms || []);
+      if (r.pilihanEdit) facts.push(r.pilihanEdit + " · estimasi " + (r.estimasiProses || "-")); facts = facts.concat(r.platforms || []);
       var kendala = r.status !== "Ada Kendala" ? "" :
         '<div class="kendala-box"><b>Ada kendala</b>' +
         "<p>" + esc(r.kendala || "Tim sedang memeriksa kendalanya.") + "</p>" +
