@@ -22,11 +22,11 @@ var HEADERS = ["id","waktu_masuk","nama_produk","deskripsi_detail","link_toko",
   "mode_edit","prompt_manual","preview_files","client_id","link_contoh_style",
   "connect_platform","connect_status","connect_diminta_pada","connect_update","connect_map",
   "paket","trial_mode","trial_ke","workflow_status","produksi_dimulai_pada","revisi_ke",
-  "prompt_draft","chatgpt_review","prompt_final","validator_status","qc_status"];
+  "prompt_draft","chatgpt_review","prompt_final","validator_status","qc_status","pilihan_edit","estimasi_proses"];
 var CONNECT_PLATFORM_VALID = ["TikTok","Threads"];
 var CONNECT_STATUS_VALID = ["Connect diminta","Sesi disiapkan",
   "Menunggu login client","Terconnect","Sesi terputus"];
-var MODE_EDIT_VALID = ["Auto Edit","Manual Edit"];
+var MODE_EDIT_VALID = ["Auto Edit","Manual Edit"]; var PILIHAN_EDIT_ESTIMASI = {"Edit Foto":"5 menit","Video 30 detik":"10–15 menit","Video 60 detik":"20–30 menit"};
 var STATUS_VALID = ["Menunggu Diproses","Dalam Produksi","Review","Selesai",
   "Sudah Publish","Ada Kendala"];
 var MAX_FILES = 20;
@@ -232,7 +232,7 @@ function terimaFinish_(d) {
     if (modeEdit === "Manual Edit" && !promptManual)
       return json_({ ok: false, error: "prompt manual kosong" });
     var jenisKonten = String(d.jenis || "").trim();
-    if (!jenisKonten) return json_({ ok: false, error: "jenis konten wajib dipilih" });
+    if (!jenisKonten) return json_({ ok: false, error: "jenis konten wajib dipilih" }); var pilihanEdit = String(d.pilihanEdit || d.pilihan_edit || "").trim(); var estimasiProses = PILIHAN_EDIT_ESTIMASI[pilihanEdit] || ""; if (!estimasiProses) return json_({ ok: false, error: "pilihan edit wajib dipilih: Edit Foto (estimasi 5 menit), Video 30 detik (proses 10-15 menit), atau Video 60 detik (proses 20-30 menit)" }); if (ringkasan.indexOf("Pilihan edit:") === -1) ringkasan += String.fromCharCode(10) + "Pilihan edit: " + pilihanEdit + " (estimasi proses " + estimasiProses + ")";
     if (modeEdit === "Auto Edit" && jenisKonten.indexOf("Video AI") === 0 &&
         !String(d.harapanVideo || "").trim())
       return json_({ ok: false, error: "harapan video wajib diisi" });
@@ -249,7 +249,7 @@ function terimaFinish_(d) {
       String(d.harapanVideo || "").slice(0, 2000), "", "", new Date(), "",
       modeEdit, promptManual, "", String(d.clientId), linkContoh,
       "", "", "", "", "", paket, paket, hitungSemuaJob_(sh, String(d.clientId)) + 1,
-      "Menunggu produksi", "", 0, "", "", "", "", ""]);
+      "Menunggu produksi", "", 0, "", "", "", "", "", pilihanEdit, estimasiProses]);
     return json_({ ok: true, id: id, folderUrl: folderUrl, files: daftarFile,
                    trial: trialInfo_(sh, String(d.clientId)) });
   } catch (err) {
@@ -329,7 +329,7 @@ function terimaRevisi_(d) {
       kol("connect_platform"), kol("connect_status"),
       kol("connect_diminta_pada"), kol("connect_update"), kol("connect_map"),
       kol("paket"), kol("trial_mode"), kol("trial_ke"), "Revisi menunggu prompting",
-      "", jumlahRevisi + 1, "", "", "", "", ""]);
+      "", jumlahRevisi + 1, "", "", "", "", "", kol("pilihan_edit"), kol("estimasi_proses")]);
     // Job asal kembali Dalam Produksi supaya status client bergerak lagi.
     sh.getRange(asal.row, HEADERS.indexOf("status") + 1).setValue("Dalam Produksi");
     sh.getRange(asal.row, HEADERS.indexOf("catatan_status") + 1)
@@ -656,7 +656,7 @@ function doGet(e) {
             .indexOf("Hasil diterima") === 0,
           connect: connectInfo_(rowsj[k]),
           connects: connectMap_(rowsj[k]),
-          catatan: catatanClient_(rowsj[k][HEADERS.indexOf("catatan_status")]),
+          catatan: catatanClient_(rowsj[k][HEADERS.indexOf("catatan_status")]), pilihanEdit: rowsj[k][HEADERS.indexOf("pilihan_edit")] || "", estimasiProses: rowsj[k][HEADERS.indexOf("estimasi_proses")] || "",
           updateTerakhir: upd instanceof Date ? upd.toISOString() : (upd || "")
         }});
       }
